@@ -1,4 +1,4 @@
-﻿import { Test, TestingModule } from '@nestjs/testing';
+import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UserRole, InvoiceStatus, PaymentMethod } from '@prisma/client';
@@ -8,11 +8,13 @@ import * as bcrypt from 'bcrypt';
 
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/database';
+import { WebhookSignatureService } from '../src/modules/webhooks/webhook-signature.service';
 
 describe('Idempotency Middleware (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let jwtService: JwtService;
+  let signatureService: WebhookSignatureService;
 
   let adminId: string;
   let adminToken: string;
@@ -38,6 +40,7 @@ describe('Idempotency Middleware (e2e)', () => {
 
     prisma = app.get(PrismaService);
     jwtService = app.get(JwtService);
+    signatureService = app.get(WebhookSignatureService);
 
     const passwordHash = await bcrypt.hash('TestPassword123!', 10);
 
@@ -325,12 +328,14 @@ describe('Idempotency Middleware (e2e)', () => {
 
       const res1 = await request(app.getHttpServer())
         .post('/webhooks/payment-gateway')
+        .set('x-webhook-signature', signatureService.generateSignature(payload))
         .set('Idempotency-Key', idempotencyKey)
         .send(payload)
         .expect(200);
 
       const res2 = await request(app.getHttpServer())
         .post('/webhooks/payment-gateway')
+        .set('x-webhook-signature', signatureService.generateSignature(payload))
         .set('Idempotency-Key', idempotencyKey)
         .send(payload)
         .expect(200);
@@ -366,6 +371,7 @@ describe('Idempotency Middleware (e2e)', () => {
       // When called with expired key, it should re-execute fresh
       const res = await request(app.getHttpServer())
         .post('/webhooks/payment-gateway')
+        .set('x-webhook-signature', signatureService.generateSignature(payload))
         .set('Idempotency-Key', expiredKey)
         .send(payload)
         .expect(200);

@@ -58,6 +58,9 @@ export async function cleanDatabase() {
 
   // Clean all tables in dependency order (children first)
   try {
+    await prisma.failedWebhook.deleteMany();
+    await prisma.processedWebhookEvent.deleteMany();
+    await prisma.subscription.deleteMany();
     await prisma.idempotencyKey.deleteMany();
     await prisma.journalEntryLine.deleteMany();
     await prisma.journalEntry.deleteMany();

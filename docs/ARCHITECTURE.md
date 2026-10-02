@@ -1,4 +1,4 @@
-﻿# LYFADS ERP - Architecture & Production Hardening Documentation
+# LYFADS ERP - Architecture & Production Hardening Documentation
 
 ## System Overview
 LYFADS is an enterprise-grade multi-tenant Software-as-a-Service (SaaS) ERP platform built with:
@@ -34,3 +34,27 @@ LYFADS is an enterprise-grade multi-tenant Software-as-a-Service (SaaS) ERP plat
   - Clean server and client production builds.
 
 ---
+
+### Layer 2: Webhook Security Hardening (Priority: P0) - COMPLETED
+- **Database Schema**:
+  - `ProcessedWebhookEvent`: Deduplication tracking with `(eventId, tenantId)` unique constraint, recording payload summary and processing timestamp.
+  - `FailedWebhook`: Dead-letter queue (DLQ) tracking failed incoming webhooks, recording `payload`, `failureReason`, `retryCount`, and lifecycle status (`PENDING`, `RETRIED`, `MAX_RETRIES_EXCEEDED`, `RESOLVED`).
+  - `Subscription`: Persistent tenant subscription tracking with tier (`FREE`, `STARTER`, `BUSINESS`, `ENTERPRISE`), status, billing cycles, and payment gateway references.
+- **Webhook Signature Verification**:
+  - `WebhookSignatureService`: Validates HMAC-SHA256 signatures with constant-time equality checks (`crypto.timingSafeEqual`) against `WEBHOOK_SECRET` / `PAYMENT_GATEWAY_WEBHOOK_SECRET`. Missing or mismatched signatures return `401 Unauthorized`.
+- **Event Deduplication & Idempotent Subscription Lifecycle**:
+  - `WebhooksService`: Checks `ProcessedWebhookEvent` before applying state mutations.
+  - Idempotent upsert of subscriptions on `subscriptionId` with entitlement recalculations (`maxUsers`, `maxStorage`) on tier / status adjustments.
+- **Dead-Letter Queue & Retries**:
+  - Failed webhooks are persisted to DLQ. Admin retry endpoint `POST /webhooks/failed/:id/retry` allows re-processing up to 3 times before setting `MAX_RETRIES_EXCEEDED` and issuing platform alerts.
+- **Endpoints**:
+  - `POST /webhooks/payment-gateway`: Signature-verified, idempotent, DLQ-protected webhook ingestion.
+  - `GET /webhooks/failed`: DLQ inspection for tenant/platform admins.
+  - `POST /webhooks/failed/:id/retry`: DLQ manual / automated retry execution.
+- **Validation**:
+  - Full E2E suite `server/test/webhook-security.e2e-spec.ts` passing (6/6 tests).
+  - 100% test pass rate across all 13 test suites (214/214 tests).
+  - Clean server and client production builds.
+
+---
+

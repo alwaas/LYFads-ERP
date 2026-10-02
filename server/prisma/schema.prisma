@@ -827,6 +827,7 @@ model Tenant {
   salesOrders        SalesOrder[]
   idempotencyKeys    IdempotencyKey[]
   journalEntries     JournalEntry[]
+  subscriptions      Subscription[]
 
   @@map("tenants")
 }
@@ -1099,4 +1100,75 @@ model JournalEntryLine {
 
   @@map("journal_entry_lines")
 }
+
+model ProcessedWebhookEvent {
+  id        String   @id @default(cuid())
+  eventId   String   @unique
+  eventType String
+  source    String   @default("payment-gateway")
+  payload   Json?
+  createdAt DateTime @default(now())
+
+  @@index([eventType, createdAt])
+  @@map("processed_webhook_events")
+}
+
+enum FailedWebhookStatus {
+  FAILED
+  RETRIED
+  RESOLVED
+}
+
+model FailedWebhook {
+  id         String              @id @default(cuid())
+  eventId    String?
+  eventType  String
+  source     String              @default("payment-gateway")
+  payload    Json
+  headers    Json?
+  error      String
+  retryCount Int                 @default(0)
+  status     FailedWebhookStatus @default(FAILED)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  @@index([status, createdAt])
+  @@map("failed_webhooks")
+}
+
+enum SubscriptionStatus {
+  INCOMPLETE
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  UNPAID
+}
+
+enum SubscriptionTier {
+  STARTER
+  BUSINESS
+  ENTERPRISE
+}
+
+model Subscription {
+  id                 String             @id @default(cuid())
+  subscriptionId     String             @unique
+  tenantId           String
+  tier               SubscriptionTier   @default(STARTER)
+  status             SubscriptionStatus @default(ACTIVE)
+  currentPeriodStart DateTime           @default(now())
+  currentPeriodEnd   DateTime
+  cancelAtPeriodEnd  Boolean            @default(false)
+  maxUsers           Int                @default(10)
+  maxStorage         Int                @default(1024)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  tenant             Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@map("subscriptions")
+}
+
 
