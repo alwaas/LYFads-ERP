@@ -58,11 +58,25 @@ export async function cleanDatabase() {
 
   // Clean all tables in dependency order (children first)
   try {
+    await prisma.idempotencyKey.deleteMany();
+    await prisma.journalEntryLine.deleteMany();
+    await prisma.journalEntry.deleteMany();
+    await prisma.paymentAllocation.deleteMany();
+    await prisma.payment.deleteMany();
+    await prisma.invoiceItem.deleteMany();
+    await prisma.invoice.deleteMany();
+    await prisma.expense.deleteMany();
+    await prisma.stockMovement.deleteMany();
+    await prisma.inventory.deleteMany();
+    await prisma.salesOrderItem.deleteMany();
+    await prisma.salesOrder.deleteMany();
+    await prisma.purchaseOrderItem.deleteMany();
+    await prisma.purchaseOrder.deleteMany();
+    await prisma.product.deleteMany();
+    await prisma.vendor.deleteMany();
     await prisma.attachment.deleteMany();
     await prisma.comment.deleteMany();
-    await prisma.invoiceItem.deleteMany();
-    await prisma.payment.deleteMany();
-    await prisma.invoice.deleteMany();
+    await prisma.dailyWorkReport.deleteMany();
     await prisma.task.deleteMany();
     await prisma.milestone.deleteMany();
     await prisma.project.deleteMany();
@@ -377,7 +391,7 @@ export async function setupTestDatabase() {
       description: 'Tenant A Invoice Item',
       quantity: 10,
       unitPrice: 500,
-      amount: 5000,
+      lineTotal: 5000,
       invoiceId: tenantAInvoice.id,
       tenantId: tenantA.id,
     },
@@ -389,7 +403,7 @@ export async function setupTestDatabase() {
       description: 'Tenant B Invoice Item',
       quantity: 10,
       unitPrice: 500,
-      amount: 5000,
+      lineTotal: 5000,
       invoiceId: tenantBInvoice.id,
       tenantId: tenantB.id,
     },

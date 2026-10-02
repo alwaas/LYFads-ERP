@@ -7,6 +7,7 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 
 import { PayrollService } from './payroll.service';
@@ -17,6 +18,7 @@ import { UpdatePayrollDto } from './dto/update-payroll.dto';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 import { SearchDto } from '../../common/dto/search.dto';
 import { GetUser } from '../auth/decorators/get-user.decorator';
+import { IdempotencyGuard } from '../../common/idempotency/idempotency.guard';
 import type { AuthenticatedUser } from '../../common/types/auth-user.type';
 
 @Controller('payroll')
@@ -26,6 +28,12 @@ export class PayrollController {
   @Post()
   create(@Body() dto: CreatePayrollDto, @GetUser() user: AuthenticatedUser) {
     return this.payrollService.create(dto, user.tenantId);
+  }
+
+  @Post(':id/approve')
+  @UseGuards(IdempotencyGuard)
+  approve(@Param('id') id: string, @GetUser() user: AuthenticatedUser) {
+    return this.payrollService.approve(id, user.tenantId, user.id);
   }
 
   @Get()

@@ -276,4 +276,26 @@ export class PayrollService {
       message: 'Payroll deleted successfully',
     };
   }
+
+  async approve(id: string, userTenantId: string, userId?: string) {
+    const payroll = await this.findOne(id, userTenantId);
+
+    const updated = await this.prisma.payroll.update({
+      where: { id },
+      data: {
+        status: 'PAID',
+        paidAt: new Date(),
+      },
+    });
+
+    await this.activityLogsService.log({
+      action: 'APPROVE',
+      module: 'PAYROLL',
+      description: `Payroll approved for month ${payroll.month}/${payroll.year}`,
+      userId: userId || payroll.employee.userId,
+      tenantId: userTenantId,
+    });
+
+    return updated;
+  }
 }

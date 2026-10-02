@@ -38,12 +38,23 @@ import { PayrollModule } from './modules/payroll/payroll.module';
 import { InvoiceModule } from './modules/invoice/invoice.module';
 import { InvoiceItemsModule } from './modules/invoice-items/invoice-items.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { TenantsModule } from './modules/tenants/tenants.module';
+import { ExpensesModule } from './modules/expenses/expenses.module';
+import { VendorsModule } from './modules/vendors/vendors.module';
+import { PurchaseOrdersModule } from './modules/purchase-orders/purchase-orders.module';
+import { ProductsModule } from './modules/products/products.module';
+import { InventoryModule } from './modules/inventory/inventory.module';
+import { SalesOrdersModule } from './modules/sales-orders/sales-orders.module';
+import { IdempotencyModule } from './common/idempotency/idempotency.module';
+import { GlModule } from './modules/gl/gl.module';
+import { WebhooksModule } from './modules/webhooks/webhooks.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    IdempotencyModule,
     PrismaModule,
     HealthModule,
     AuthModule,
@@ -71,6 +82,15 @@ import { PaymentsModule } from './modules/payments/payments.module';
     InvoiceModule,
     InvoiceItemsModule,
     PaymentsModule,
+    TenantsModule,
+    ExpensesModule,
+    VendorsModule,
+    PurchaseOrdersModule,
+    ProductsModule,
+    InventoryModule,
+    SalesOrdersModule,
+    GlModule,
+    WebhooksModule,
   ],
   providers: [
     {
