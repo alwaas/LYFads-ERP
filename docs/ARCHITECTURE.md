@@ -58,3 +58,33 @@ LYFADS is an enterprise-grade multi-tenant Software-as-a-Service (SaaS) ERP plat
 
 ---
 
+### Layer 3: Per-Tenant Rate Limiting (Priority: P1) - COMPLETED
+- **Infrastructure**:
+  - `docker-compose.yml` configured with production Redis 7 (`lyfads-redis`, alpine, persistence volume `redis_data`, healthchecks).
+  - Backend configured with `REDIS_URL` / `REDIS_HOST` / `REDIS_PORT`.
+- **Token Bucket Algorithm**:
+  - `RateLimitService`: Implements continuous token bucket algorithm per `tenantId` with atomic Redis Lua script evaluation and graceful in-memory fallback.
+  - Plan-based quotas based on active subscriptions:
+    - `STARTER`: 100 req/min
+    - `BUSINESS`: 1000 req/min
+    - `ENTERPRISE`: 5000 req/min
+    - Unauthenticated / Free fallback: 100 req/min
+  - Dynamic limit overrides (`setLimitOverride`) and bucket reset (`resetBucket`) support.
+- **Middleware & Response Headers**:
+  - `RateLimitMiddleware`: Globally registered across all HTTP endpoints via `AppModule`.
+  - Contextual tenant extraction: checks `req.user.tenantId`, `x-tenant-id` header, Bearer JWT payload, or client IP.
+  - Bypass paths: `/health`, `/metrics`, `/favicon.ico`, `/uploads/`.
+  - Standard response headers on all responses:
+    - `X-RateLimit-Limit`: Maximum tokens for tenant plan.
+    - `X-RateLimit-Remaining`: Tokens currently remaining in tenant bucket.
+  - Soft Limit Warning:
+    - When tenant usage reaches >= 80% (remaining <= 20%), attaches `X-RateLimit-Warning: approaching-limit`.
+  - Exhaustion Handling:
+    - Returns `429 Too Many Requests` with `Retry-After: <seconds>` header and descriptive JSON payload.
+- **Validation**:
+  - Full E2E suite `server/test/rate-limiting.e2e-spec.ts` passing (7/7 tests).
+  - 100% test pass rate across all 14 test suites (221/221 tests).
+  - Clean server and client production builds.
+
+---
+

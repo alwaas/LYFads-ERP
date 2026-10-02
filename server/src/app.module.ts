@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, NestModule, MiddlewareConsumer } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 
@@ -48,12 +48,15 @@ import { SalesOrdersModule } from './modules/sales-orders/sales-orders.module';
 import { IdempotencyModule } from './common/idempotency/idempotency.module';
 import { GlModule } from './modules/gl/gl.module';
 import { WebhooksModule } from './modules/webhooks/webhooks.module';
+import { RateLimitModule } from './common/rate-limit/rate-limit.module';
+import { RateLimitMiddleware } from './common/rate-limit/rate-limit.middleware';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    RateLimitModule,
     IdempotencyModule,
     PrismaModule,
     HealthModule,
@@ -115,4 +118,8 @@ import { WebhooksModule } from './modules/webhooks/webhooks.module';
     },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(RateLimitMiddleware).forRoutes('*');
+  }
+}
