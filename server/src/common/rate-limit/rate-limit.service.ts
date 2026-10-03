@@ -1,4 +1,4 @@
-﻿import {
+import {
   Injectable,
   Logger,
   OnModuleDestroy,
@@ -298,6 +298,37 @@ export class RateLimitService implements OnModuleInit, OnModuleDestroy {
       remaining: allowed ? remaining : 0,
       retryAfterSeconds: allowed ? undefined : retryAfter,
       isApproachingLimit,
+    };
+  }
+
+  async checkRedisHealth(): Promise<{
+    status: 'UP' | 'DEGRADED';
+    latencyMs?: number;
+    mode: 'redis' | 'in-memory';
+    message?: string;
+  }> {
+    if (this.redisClient && this.isRedisConnected) {
+      try {
+        const start = Date.now();
+        await this.redisClient.ping();
+        return {
+          status: 'UP',
+          latencyMs: Date.now() - start,
+          mode: 'redis',
+        };
+      } catch (err: any) {
+        return {
+          status: 'DEGRADED',
+          mode: 'redis',
+          message: `Redis ping failed: ${err.message}`,
+        };
+      }
+    }
+
+    return {
+      status: 'UP',
+      mode: 'in-memory',
+      message: 'Running in in-memory token bucket fallback mode',
     };
   }
 }

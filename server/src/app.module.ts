@@ -53,6 +53,7 @@ import { RateLimitMiddleware } from './common/rate-limit/rate-limit.middleware';
 import { BackupModule } from './modules/backup/backup.module';
 import { FixedAssetsModule } from './modules/fixed-assets/fixed-assets.module';
 import { DataExportModule } from './modules/data-export/data-export.module';
+import { MetricsMiddleware } from './modules/health/metrics.middleware';
 
 @Module({
   imports: [
@@ -126,6 +127,6 @@ import { DataExportModule } from './modules/data-export/data-export.module';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(RateLimitMiddleware).forRoutes('*');
+    consumer.apply(MetricsMiddleware, RateLimitMiddleware).forRoutes('*');
   }
 }

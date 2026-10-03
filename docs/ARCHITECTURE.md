@@ -167,3 +167,34 @@ LYFADS is an enterprise-grade multi-tenant Software-as-a-Service (SaaS) ERP plat
   - Clean server and client production builds.
 
 ---
+### Layer 7: Observability & Health Checks (Priority: P3) - COMPLETED
+- **Health Checks (`GET /health`)**:
+  - `HealthService` with comprehensive multi-component status inspection:
+    - **Database Connectivity**: Raw query ping (`SELECT 1`) with measured execution latency (`latencyMs`).
+    - **Redis / Cache Connectivity**: `RateLimitService.checkRedisHealth()` with connection status and latency in Redis mode, or fallback in-memory operation status.
+    - **Disk Space Probing**: `fs.statfsSync()` tracking volume capacity, available space, and free percentage (flagged `DEGRADED` if free space drops below 10%).
+    - **Lifecycle Jobs Monitoring**: Ensures background batch jobs (e.g., exports, backups, depreciation) executed within the 2-hour SLA window.
+  - Returns `{ status: "OK" | "DEGRADED", timestamp, uptimeSeconds, checks: { database, redis, disk, lifecycleJobs } }`.
+  - Publicly accessible endpoint bypasses authentication and standard response envelope.
+- **Prometheus Metrics Collection (`GET /metrics`)**:
+  - Integrated `prom-client` v15.1.3:
+    - Default Node.js process metrics (CPU usage, event loop lag, memory RSS/heap).
+    - `http_requests_total`: Counter partitioned by `method`, `path` (normalized to avoid high-cardinality route IDs), and HTTP `status`.
+    - `http_request_duration_seconds`: Histogram measuring response latency across standard distribution buckets.
+    - `tenant_active_count`: Gauge tracking active tenants in real time.
+    - `subscription_active_count`: Gauge tracking active subscriptions in real time.
+  - Global `MetricsMiddleware` registered across all incoming HTTP routes.
+  - Prometheus exposition format output (`text/plain; version=0.0.4; charset=utf-8`).
+- **Alerting Rules & Observability Runbook**:
+  - Documented in `docs/ALERTING_RULES.md`:
+    - Database outage → PagerDuty (P1 Critical).
+    - High error rate (>1% over 5m window) → Slack #alerts (P2 High).
+    - Lifecycle job SLA breach (>2h elapsed) → Slack #lifecycle-alerts (P3 Warning).
+    - Disk space threshold (<10% free) → PagerDuty / CloudWatch (P1 Critical).
+    - Redis connectivity degraded → Slack #platform-health (P3 Warning).
+- **Validation**:
+  - Full E2E suite `server/test/observability.e2e-spec.ts` passing (5/5 tests).
+  - 100% test pass rate across all 18 test suites (248/248 tests).
+  - Clean server and client production builds.
+
+---

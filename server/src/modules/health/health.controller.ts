@@ -1,15 +1,29 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { Public } from '../auth/decorators/public.decorator';
+import { HealthService } from './health.service';
+import { MetricsService } from './metrics.service';
 
-@Controller('health')
+@Controller()
 export class HealthController {
+  constructor(
+    private readonly healthService: HealthService,
+    private readonly metricsService: MetricsService,
+  ) {}
+
   @Public()
-  @Get()
-  getHealth() {
-    return {
-      success: true,
-      message: 'LYFads ERP Backend Running 🚀',
-      timestamp: new Date(),
-    };
+  @Get('health')
+  async getHealth(@Res() res: Response) {
+    const health = await this.healthService.checkHealth();
+    return res.status(200).json(health);
+  }
+
+  @Public()
+  @Get('metrics')
+  async getMetrics(@Res() res: Response) {
+    const metrics = await this.metricsService.getMetrics();
+    res.setHeader('Content-Type', this.metricsService.getContentType());
+    return res.send(metrics);
   }
 }
+
