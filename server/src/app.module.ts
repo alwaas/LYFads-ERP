@@ -52,12 +52,14 @@ import { RateLimitModule } from './common/rate-limit/rate-limit.module';
 import { RateLimitMiddleware } from './common/rate-limit/rate-limit.middleware';
 import { BackupModule } from './modules/backup/backup.module';
 import { FixedAssetsModule } from './modules/fixed-assets/fixed-assets.module';
+import { DataExportModule } from './modules/data-export/data-export.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    DataExportModule,
     FixedAssetsModule,
     BackupModule,
     RateLimitModule,

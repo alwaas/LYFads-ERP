@@ -141,3 +141,29 @@ LYFADS is an enterprise-grade multi-tenant Software-as-a-Service (SaaS) ERP plat
   - Clean server and client production builds.
 
 ---
+### Layer 6: Data Export Service (Priority: P2) - COMPLETED
+- **Database Schema**:
+  - `ExportJob`: `id`, `tenantId`, `status` (`PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`), `progressPercentage`, `s3Url`, `filePath`, `errorMessage`, `entityCounts` (JSONB), `fileSizeBytes`, `createdAt`, `completedAt`, `updatedAt`.
+  - Cascading relation to owning `Tenant`.
+- **Export Pipeline & Worker**:
+  - `DataExportService`:
+    - Full entity harvesting across all tenant models: Users (passwords strictly sanitized and redacted to `[REDACTED]`), Clients, Vendors, Products, Projects, Tasks, Invoices with items, Payments, Purchase Orders with items, Sales Orders with items, Expenses, Inventory, Fixed Assets with schedules and disposals, GL Journal Entries with lines, Subscriptions.
+    - Audit log extraction: all tenant-isolated `ActivityLog` entries.
+    - Metadata extraction: `schemaVersion` ("1.0.0"), `exportTimestamp`, `jobId`, `tenantId`, `tenantName`, `recordCount`, and individual `entityCounts`.
+    - ZIP bundling using `AdmZip`: produces standard multi-part archives containing `entities.json`, `audit.json`, and `metadata.json`.
+    - Local storage and S3 upload path resolution (`s3://lyfads-exports/{tenantId}/{jobId}.zip`).
+- **Security & Presigned Download URLs**:
+  - Cryptographic HMAC-SHA256 presigned token generation with 1-hour expiration (`expiresIn: 3600`).
+  - Constant-time verification (`crypto.timingSafeEqual`) preventing replay and signature forgery.
+  - Strict tenant isolation: prevents cross-tenant job creation, status polling, or download attempts.
+- **Controllers & Endpoints**:
+  - `POST /tenants/:id/export`: Initiates export job with optional `?sync=true` for deterministic processing.
+  - `GET /exports/:jobId/status`: Returns job execution state, progress percentage, record counts, and storage URI.
+  - `GET /exports/:jobId/download`: Returns presigned download URL or streams ZIP archive directly when `?direct=true` or `Accept: application/zip`.
+  - `GET /exports/:jobId/file`: Publicly accessible download endpoint validated via signed URL tokens.
+- **Validation**:
+  - Full E2E suite `server/test/data-export.e2e-spec.ts` passing (10/10 tests).
+  - 100% test pass rate across all 17 test suites (243/243 tests).
+  - Clean server and client production builds.
+
+---

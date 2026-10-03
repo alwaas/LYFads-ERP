@@ -831,6 +831,7 @@ model Tenant {
   fixedAssets            FixedAsset[]
   depreciationSchedules  DepreciationSchedule[]
   assetDisposals         AssetDisposal[]
+  exportJobs             ExportJob[]
 
   @@map("tenants")
 }
@@ -1252,5 +1253,34 @@ model AssetDisposal {
   @@index([tenantId])
   @@map("asset_disposals")
 }
+
+enum ExportJobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model ExportJob {
+  id                 String          @id @default(cuid())
+  tenantId           String
+  status             ExportJobStatus @default(PENDING)
+  progressPercentage Int             @default(0)
+  s3Url              String?
+  filePath           String?
+  errorMessage       String?
+  entityCounts       Json?
+  fileSizeBytes      Int?
+  createdAt          DateTime        @default(now())
+  completedAt        DateTime?
+  updatedAt          DateTime        @updatedAt
+
+  tenant             Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([status])
+  @@map("export_jobs")
+}
+
 
 

@@ -44,6 +44,14 @@ server/prisma/*.db-journal
 .vscode/
 
 # ==========================
+# Storage & Backups
+# ==========================
+storage/
+**/storage/
+backups/
+**/backups/
+
+# ==========================
 # OS
 # ==========================
 .DS_Store
