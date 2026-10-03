@@ -9,10 +9,12 @@ import ProjectTable from "../../components/projects/ProjectTable";
 import ProjectStats from "../../components/projects/ProjectStats";
 
 import { getProjects, deleteProject } from "../../services/project.service";
+import { usePermission } from "../../hooks/usePermission";
 import type { Project } from "../../types/project";
 
 function ProjectsPage() {
   const navigate = useNavigate();
+  const { hasPermission } = usePermission();
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
@@ -98,13 +100,15 @@ function ProjectsPage() {
                   <span>Refresh</span>
                 </button>
 
-                <button
-                  onClick={() => navigate("/projects/add")}
-                  className="flex-1 md:flex-none flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-white hover:bg-blue-700 transition font-medium text-sm shadow-sm"
-                >
-                  <Plus size={18} />
-                  <span>Add Project</span>
-                </button>
+                {hasPermission("projects", "create") && (
+                  <button
+                    onClick={() => navigate("/projects/add")}
+                    className="flex-1 md:flex-none flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-white hover:bg-blue-700 transition font-medium text-sm shadow-sm"
+                  >
+                    <Plus size={18} />
+                    <span>Add Project</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>

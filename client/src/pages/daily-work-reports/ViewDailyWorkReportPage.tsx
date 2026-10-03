@@ -6,10 +6,14 @@ import { ArrowLeft, User, Calendar, FileText, Clock, Pencil, Trash2 } from "luci
 import DashboardLayout from "../../layouts/DashboardLayout";
 import PageContainer from "../../components/layout/PageContainer";
 import { getDailyWorkReportById, deleteDailyWorkReport } from "../../services/daily-work-report.service";
+import { useAuthStore } from "../../stores/auth.store";
 
 function ViewDailyWorkReportPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+
+  const user = useAuthStore((state) => state.user);
+  const canDelete = ["SUPER_ADMIN", "ADMIN"].includes(user?.role || "");
 
   const [report, setReport] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -102,12 +106,14 @@ function ViewDailyWorkReportPage() {
                 <Pencil size={16} /> Edit
               </Link>
 
-              <button
-                onClick={handleDelete}
-                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-xl transition font-medium text-sm shadow-sm"
-              >
-                <Trash2 size={16} /> Delete
-              </button>
+              {canDelete && (
+                <button
+                  onClick={handleDelete}
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-xl transition font-medium text-sm shadow-sm"
+                >
+                  <Trash2 size={16} /> Delete
+                </button>
+              )}
             </div>
           </div>
 

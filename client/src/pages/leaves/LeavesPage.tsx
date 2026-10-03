@@ -238,6 +238,7 @@ function LeavesPage() {
           <LeaveTable
             leaves={paginatedLeaves}
             onDelete={handleDelete}
+            onStatusChange={loadLeaves}
           />
 
         )}

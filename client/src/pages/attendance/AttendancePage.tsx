@@ -80,6 +80,7 @@ function AttendancePage() {
         ) : (
           <AttendanceTable
             attendance={attendance}
+            onRefresh={loadAttendance}
           />
         )}
       </div>

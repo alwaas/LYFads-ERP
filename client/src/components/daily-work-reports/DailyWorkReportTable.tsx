@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useAuthStore } from "../../stores/auth.store";
 
 import type {
   DailyWorkReport,
@@ -13,6 +14,8 @@ function DailyWorkReportTable({
   reports,
   onDelete,
 }: Props) {
+  const user = useAuthStore((state) => state.user);
+  const canDelete = ["SUPER_ADMIN", "ADMIN"].includes(user?.role || "");
   return (
     <div className="bg-white rounded-xl shadow overflow-x-auto">
 
@@ -131,14 +134,16 @@ function DailyWorkReportTable({
                       Edit
                     </Link>
 
-                    <button
-                      onClick={() =>
-                        onDelete(report.id)
-                      }
-                      className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700"
-                    >
-                      Delete
-                    </button>
+                    {canDelete && (
+                      <button
+                        onClick={() =>
+                          onDelete(report.id)
+                        }
+                        className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700"
+                      >
+                        Delete
+                      </button>
+                    )}
 
                   </div>
 

@@ -23,10 +23,12 @@ import type { Project } from "../../types/project";
 
 import AttachmentUploader from "../../components/attachments/AttachmentUploader";
 import AttachmentList from "../../components/attachments/AttachmentList";
+import { usePermission } from "../../hooks/usePermission";
 
 function ViewProjectPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { hasPermission } = usePermission();
 
   const [project, setProject] =
     useState<Project | null>(null);
@@ -178,22 +180,26 @@ function ViewProjectPage() {
             </div>
 
             <div className="flex w-full items-center gap-3 sm:w-auto">
-              <Link
-                to={`/projects/edit/${project.id}`}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-amber-600 sm:flex-none"
-              >
-                <Pencil size={16} />
-                Edit
-              </Link>
+              {hasPermission("projects", "edit") && (
+                <Link
+                  to={`/projects/edit/${project.id}`}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-amber-600 sm:flex-none"
+                >
+                  <Pencil size={16} />
+                  Edit
+                </Link>
+              )}
 
-              <button
-                type="button"
-                onClick={handleDelete}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-red-700 sm:flex-none"
-              >
-                <Trash2 size={16} />
-                Delete
-              </button>
+              {hasPermission("projects", "delete") && (
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-red-700 sm:flex-none"
+                >
+                  <Trash2 size={16} />
+                  Delete
+                </button>
+              )}
             </div>
           </div>
 

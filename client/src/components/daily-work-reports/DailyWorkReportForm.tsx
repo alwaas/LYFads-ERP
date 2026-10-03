@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useAuthStore } from "../../stores/auth.store";
 
 import type {
   CreateDailyWorkReportDto,
@@ -9,7 +10,10 @@ import type {
 type Employee = {
   id: string;
   employeeCode: string;
+  userId?: string;
   user: {
+    id?: string;
+    email?: string;
     fullName: string;
   };
 };
@@ -42,11 +46,16 @@ function DailyWorkReportForm({
   initialData,
   onSubmit,
 }: Props) {
+  const user = useAuthStore((state) => state.user);
+  const isEmployeeRole = user?.role === "EMPLOYEE";
+
+  const defaultDate = new Date().toISOString().split("T")[0];
+
   const [formData, setFormData] = useState({
     employeeId: "",
     projectId: "",
     taskId: "",
-    reportDate: "",
+    reportDate: defaultDate,
     yesterdayWork: "",
     todayWork: "",
     tomorrowPlan: "",
@@ -71,6 +80,26 @@ function DailyWorkReportForm({
       managerRemarks: initialData.managerRemarks ?? "",
     });
   }, [initialData]);
+
+  // Auto-map logged in user to default selected employee
+  useEffect(() => {
+    if (initialData) return;
+
+    if (!formData.employeeId && user && Array.isArray(employees) && employees.length > 0) {
+      const matched = employees.find(
+        (e) =>
+          e.userId === user.id ||
+          e.user?.id === user.id ||
+          e.user?.email === user.email
+      );
+      if (matched) {
+        setFormData((prev) => ({
+          ...prev,
+          employeeId: matched.id,
+        }));
+      }
+    }
+  }, [employees, user, initialData, formData.employeeId]);
 
   const filteredTasks = useMemo(() => {
     if (!formData.projectId) {
@@ -178,15 +207,27 @@ function DailyWorkReportForm({
     >
       {/* Employee */}
       <div>
-        <label className="block mb-2 font-medium text-slate-700">
-          Employee
-        </label>
+        <div className="flex items-center justify-between mb-2">
+          <label className="font-medium text-slate-700">
+            Employee {isEmployeeRole && "(Logged In User)"}
+          </label>
+          {isEmployeeRole && (
+            <span className="text-xs text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full font-semibold">
+              Auto-selected
+            </span>
+          )}
+        </div>
 
         <select
           name="employeeId"
           value={formData.employeeId}
           onChange={handleChange}
-          className="w-full border border-slate-300 rounded-lg px-4 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          disabled={isEmployeeRole}
+          className={`w-full border rounded-xl px-4 py-3 font-medium transition ${
+            isEmployeeRole
+              ? "bg-slate-50 text-slate-700 border-slate-200 cursor-not-allowed"
+              : "bg-white border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          }`}
           required
         >
           <option value="">Select Employee</option>
@@ -198,6 +239,11 @@ function DailyWorkReportForm({
               </option>
             ))}
         </select>
+        {isEmployeeRole && (
+          <p className="text-xs text-slate-500 mt-1.5">
+            Reports are automatically mapped to your logged-in employee account.
+          </p>
+        )}
       </div>
 
       {/* Project + Task */}

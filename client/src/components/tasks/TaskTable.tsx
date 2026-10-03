@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { usePermission } from "../../hooks/usePermission";
 
 import type { Task } from "../../types/task";
 
@@ -11,6 +12,7 @@ function TaskTable({
   tasks,
   onDelete,
 }: Props) {
+  const { hasPermission } = usePermission();
   return (
     <div className="bg-white rounded-xl shadow overflow-hidden">
 
@@ -153,19 +155,23 @@ function TaskTable({
                         View
                       </Link>
 
-                      <Link
-                        to={`/tasks/edit/${task.id}`}
-                        className="text-green-600 hover:text-green-800"
-                      >
-                        Edit
-                      </Link>
+                      {hasPermission("tasks", "edit") && (
+                        <Link
+                          to={`/tasks/edit/${task.id}`}
+                          className="text-green-600 hover:text-green-800"
+                        >
+                          Edit
+                        </Link>
+                      )}
 
-                      <button
-                        onClick={() => onDelete(task.id)}
-                        className="text-red-600 hover:text-red-800"
-                      >
-                        Delete
-                      </button>
+                      {hasPermission("tasks", "delete") && (
+                        <button
+                          onClick={() => onDelete(task.id)}
+                          className="text-red-600 hover:text-red-800"
+                        >
+                          Delete
+                        </button>
+                      )}
 
                     </div>
 

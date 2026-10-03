@@ -6,11 +6,13 @@ import { ArrowLeft, CheckSquare, Calendar, FileText, Pencil, Trash2 } from "luci
 import DashboardLayout from "../../layouts/DashboardLayout";
 import PageContainer from "../../components/layout/PageContainer";
 import { getTask, deleteTask } from "../../services/task.service";
+import { usePermission } from "../../hooks/usePermission";
 import type { Task } from "../../types/task";
 
 function ViewTaskPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { hasPermission } = usePermission();
 
   const [task, setTask] = useState<Task | null>(null);
   const [loading, setLoading] = useState(true);
@@ -94,19 +96,23 @@ function ViewTaskPage() {
             </div>
 
             <div className="flex items-center gap-3 w-full sm:w-auto">
-              <Link
-                to={`/tasks/edit/${task.id}`}
-                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-white px-5 py-2.5 rounded-xl transition font-medium text-sm shadow-sm"
-              >
-                <Pencil size={16} /> Edit
-              </Link>
+              {hasPermission("tasks", "edit") && (
+                <Link
+                  to={`/tasks/edit/${task.id}`}
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-white px-5 py-2.5 rounded-xl transition font-medium text-sm shadow-sm"
+                >
+                  <Pencil size={16} /> Edit
+                </Link>
+              )}
 
-              <button
-                onClick={handleDelete}
-                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-xl transition font-medium text-sm shadow-sm"
-              >
-                <Trash2 size={16} /> Delete
-              </button>
+              {hasPermission("tasks", "delete") && (
+                <button
+                  onClick={handleDelete}
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-xl transition font-medium text-sm shadow-sm"
+                >
+                  <Trash2 size={16} /> Delete
+                </button>
+              )}
             </div>
           </div>
 

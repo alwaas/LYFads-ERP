@@ -9,10 +9,12 @@ import TaskTable from "../../components/tasks/TaskTable";
 import TaskStats from "../../components/tasks/TaskStats";
 
 import { getTasks, deleteTask } from "../../services/task.service";
+import { usePermission } from "../../hooks/usePermission";
 import type { Task } from "../../types/task";
 
 function TasksPage() {
   const navigate = useNavigate();
+  const { hasPermission } = usePermission();
 
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
@@ -102,13 +104,15 @@ function TasksPage() {
                   <span>Refresh</span>
                 </button>
 
-                <button
-                  onClick={() => navigate("/tasks/add")}
-                  className="flex-1 md:flex-none flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-white hover:bg-blue-700 transition font-medium text-sm shadow-sm"
-                >
-                  <Plus size={18} />
-                  <span>Add Task</span>
-                </button>
+                {hasPermission("tasks", "create") && (
+                  <button
+                    onClick={() => navigate("/tasks/add")}
+                    className="flex-1 md:flex-none flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-white hover:bg-blue-700 transition font-medium text-sm shadow-sm"
+                  >
+                    <Plus size={18} />
+                    <span>Add Task</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>

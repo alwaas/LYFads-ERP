@@ -2,6 +2,7 @@ import api from "./api";
 
 import type {
   Leave,
+  LeaveStatus,
   CreateLeaveDto,
 } from "../types/leave";
 
@@ -78,7 +79,7 @@ export const deleteLeave = async (
 
 export const updateLeaveStatus = async (
   id: string,
-  status: "APPROVED" | "REJECTED" | "PENDING",
+  status: LeaveStatus,
   remarks?: string
 ) => {
   const response = await api.patch(
