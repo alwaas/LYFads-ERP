@@ -198,3 +198,34 @@ LYFADS is an enterprise-grade multi-tenant Software-as-a-Service (SaaS) ERP plat
   - Clean server and client production builds.
 
 ---
+### Layer 8: Segregation of Duties (SoD) Controls (Priority: P3) - COMPLETED
+- **Database Schema**:
+  - `Role`: Custom tenant-scoped roles with dynamic permission sets (`permissions: String[]`).
+  - `UserRoleAssignment`: Many-to-many junction between users and roles scoped by tenant.
+  - `UserPermission`: Direct user-level granular permissions.
+  - `SoDConflictLog`: Dedicated audit record of prevented segregation of duties conflicts (`tenantId`, `userId`, `attemptedPermission`, `conflictRule`, `details`).
+- **SoD Engine & Rules Configuration**:
+  - `DEFAULT_SOD_RULES` in `server/src/modules/sod/config/sod-rules.config.ts`:
+    - `vendor_payment_conflict`: Prevents users with `create_vendor` from receiving `approve_payment` (disbursement fraud prevention).
+    - `journal_entry_conflict`: Prevents users with `create_journal_entry` from receiving `approve_journal_entry` (four-eyes principle on GL).
+    - `po_payment_conflict`: Prevents users with `create_purchase_order` from receiving `approve_payment`.
+    - `payroll_disbursement_conflict`: Prevents users with `create_payroll` from receiving `approve_payroll`.
+- **Validation & Enforcement Service (`SoDService`)**:
+  - Method `validateUserPermissions(userId, newPermission)`:
+    - Resolves complete effective permissions of user (direct + assigned roles).
+    - Checks candidate permissions for intra-role conflicts at definition time.
+    - Evaluates incoming permissions against all configured SoD rules to prevent conflicting permission grants.
+  - Method `logConflict(tenantId, userId, attemptedPermission, conflictRule, details)`:
+    - Inserts into both `soDConflictLog` and centralized `ActivityLog` (`action: 'SOD_CONFLICT_PREVENTED'`).
+- **Role Assignment & Access Control (`RolesController` & `RolesService`)**:
+  - `POST /roles`: Creates new role with intra-conflict validation.
+  - `GET /roles/sod/rules`: Retrieves active SoD conflict rules.
+  - `GET /roles`: Lists tenant roles with user assignment counts.
+  - `POST /roles/:id/assign-user`: Validates user permissions against the target role's permissions using `SoDService`. Rejects conflicting assignments with HTTP 403 and conflict details (`conflictRule`, `attemptedPermission`, `conflictingWith`).
+  - `POST /roles/:id/unassign-user`: Unassigns roles to permit reconfiguration and duty rotation.
+- **Validation**:
+  - Full E2E suite `server/test/sod-controls.e2e-spec.ts` passing (10/10 tests).
+  - 100% test pass rate across all 19 test suites (258/258 tests).
+  - Clean server and client production builds.
+
+---

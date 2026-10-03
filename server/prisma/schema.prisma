@@ -37,6 +37,9 @@ model User {
   createdPayments        Payment[]          @relation("PaymentCreator")
   idempotencyKeys        IdempotencyKey[]
   createdJournalEntries  JournalEntry[]     @relation("CreatedJournalEntries")
+  roleAssignments        UserRoleAssignment[] @relation("UserRoleAssignments")
+  directPermissions      UserPermission[]     @relation("UserDirectPermissions")
+  sodConflicts           SoDConflictLog[]     @relation("UserSoDConflicts")
   tenant                 Tenant             @relation(fields: [tenantId], references: [id])
 
   @@map("users")
@@ -832,6 +835,10 @@ model Tenant {
   depreciationSchedules  DepreciationSchedule[]
   assetDisposals         AssetDisposal[]
   exportJobs             ExportJob[]
+  roles                  Role[]
+  userRoleAssignments    UserRoleAssignment[]
+  userPermissions        UserPermission[]
+  sodConflictLogs        SoDConflictLog[]
 
   @@map("tenants")
 }
@@ -1280,6 +1287,74 @@ model ExportJob {
   @@index([tenantId])
   @@index([status])
   @@map("export_jobs")
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  permissions String[]
+  tenantId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assignments UserRoleAssignment[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@map("roles")
+}
+
+model UserRoleAssignment {
+  id        String   @id @default(cuid())
+  userId    String
+  roleId    String
+  tenantId  String
+  createdAt DateTime @default(now())
+
+  user      User     @relation("UserRoleAssignments", fields: [userId], references: [id], onDelete: Cascade)
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@index([userId, tenantId])
+  @@index([roleId])
+  @@index([tenantId])
+  @@map("user_role_assignments")
+}
+
+model UserPermission {
+  id         String   @id @default(cuid())
+  userId     String
+  tenantId   String
+  permission String
+  createdAt  DateTime @default(now())
+
+  user       User     @relation("UserDirectPermissions", fields: [userId], references: [id], onDelete: Cascade)
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permission])
+  @@index([userId, tenantId])
+  @@index([tenantId])
+  @@map("user_permissions")
+}
+
+model SoDConflictLog {
+  id                  String   @id @default(cuid())
+  tenantId            String
+  userId              String
+  attemptedPermission String
+  conflictRule        String
+  details             String?
+  createdAt           DateTime @default(now())
+
+  tenant              Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user                User     @relation("UserSoDConflicts", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([userId])
+  @@map("sod_conflict_logs")
 }
 
 

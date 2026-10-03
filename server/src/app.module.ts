@@ -54,6 +54,8 @@ import { BackupModule } from './modules/backup/backup.module';
 import { FixedAssetsModule } from './modules/fixed-assets/fixed-assets.module';
 import { DataExportModule } from './modules/data-export/data-export.module';
 import { MetricsMiddleware } from './modules/health/metrics.middleware';
+import { SodModule } from './modules/sod/sod.module';
+import { RolesModule } from './modules/roles/roles.module';
 
 @Module({
   imports: [
@@ -101,6 +103,8 @@ import { MetricsMiddleware } from './modules/health/metrics.middleware';
     SalesOrdersModule,
     GlModule,
     WebhooksModule,
+    SodModule,
+    RolesModule,
   ],
   providers: [
     {
