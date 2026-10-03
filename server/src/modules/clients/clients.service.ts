@@ -38,8 +38,8 @@ export class ClientsService {
 
     const client = await this.prisma.client.create({
       data: {
-        companyName: dto.companyName,
-        contactPerson: dto.contactPerson,
+        companyName: dto.companyName || dto.name || 'Unnamed Client',
+        contactPerson: dto.contactPerson || 'N/A',
         email: dto.email.toLowerCase(),
         phone: dto.phone,
         gstNumber: dto.gstNumber,
@@ -49,7 +49,7 @@ export class ClientsService {
         state: dto.state,
         country: dto.country,
         pincode: dto.pincode,
-        accountManagerId: dto.accountManagerId,
+        accountManagerId: dto.accountManagerId || null,
         tenantId: userTenantId,
       },
     });

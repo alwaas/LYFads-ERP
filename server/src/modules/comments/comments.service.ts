@@ -17,9 +17,18 @@ export class CommentsService {
     private readonly activityLogsService: ActivityLogsService,
   ) {}
 
-  async create(dto: CreateCommentDto, userTenantId: string) {
+  async create(
+    dto: CreateCommentDto,
+    userTenantId: string,
+    currentUserId?: string,
+  ) {
+    const userId = dto.userId || currentUserId;
+    if (!userId) {
+      throw new ForbiddenException('User ID is required');
+    }
+
     const user = await this.prisma.user.findUnique({
-      where: { id: dto.userId },
+      where: { id: userId },
       select: { id: true, tenantId: true },
     });
 
@@ -81,7 +90,7 @@ export class CommentsService {
     const comment = await this.prisma.comment.create({
       data: {
         message: dto.message,
-        userId: dto.userId,
+        userId: user.id,
         tenantId,
         projectId: dto.projectId ?? null,
         taskId: dto.taskId ?? null,

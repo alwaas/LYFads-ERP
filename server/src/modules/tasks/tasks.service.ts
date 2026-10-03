@@ -115,24 +115,28 @@ export class TasksService {
   }
 
   async create(dto: CreateTaskDto, userTenantId: string, currentUser?: string) {
-    await this.ensureTaskCodeAvailable(dto.taskCode, userTenantId);
+    const taskCode =
+      dto.taskCode?.trim() ||
+      `TSK-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+
+    await this.ensureTaskCodeAvailable(taskCode, userTenantId);
 
     await this.validateProjectTenant(dto.projectId, userTenantId);
 
-    if (dto.employeeId) {
+    if (dto.employeeId && dto.employeeId.trim()) {
       await this.validateEmployeeTenant(dto.employeeId, userTenantId);
     }
 
     try {
       const task = await this.prisma.task.create({
         data: {
-          taskCode: dto.taskCode,
+          taskCode,
           title: dto.title,
           description: dto.description,
           projectId: dto.projectId,
-          employeeId: dto.employeeId,
-          status: dto.status,
-          priority: dto.priority,
+          employeeId: dto.employeeId || null,
+          status: dto.status || TaskStatus.TODO,
+          priority: dto.priority || TaskPriority.MEDIUM,
           dueDate: dto.dueDate ? new Date(dto.dueDate) : undefined,
           estimatedHours: dto.estimatedHours,
           tenantId: userTenantId,

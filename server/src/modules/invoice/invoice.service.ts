@@ -84,7 +84,7 @@ export class InvoiceService {
         data: {
           invoiceNumber,
           clientId: dto.clientId,
-          projectId: dto.projectId,
+          projectId: dto.projectId || null,
           tenantId: userTenantId,
           issueDate: new Date(dto.issueDate),
           dueDate: new Date(dto.dueDate),

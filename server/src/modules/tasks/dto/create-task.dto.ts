@@ -5,12 +5,13 @@ import {
   IsOptional,
   IsString,
 } from 'class-validator';
-
+import { Transform } from 'class-transformer';
 import { TaskPriority, TaskStatus } from '@prisma/client';
 
 export class CreateTaskDto {
+  @IsOptional()
   @IsString()
-  taskCode!: string;
+  taskCode?: string;
 
   @IsString()
   title!: string;
@@ -23,6 +24,7 @@ export class CreateTaskDto {
   projectId!: string;
 
   @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
   @IsString()
   employeeId?: string;
 
@@ -35,10 +37,20 @@ export class CreateTaskDto {
   priority?: TaskPriority;
 
   @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
   @IsDateString()
   dueDate?: string;
 
   @IsOptional()
+  @Transform(({ value }) =>
+    value !== undefined && value !== null && value !== ''
+      ? Number(value)
+      : undefined,
+  )
   @IsNumber()
   estimatedHours?: number;
+
+  @IsOptional()
+  @IsString()
+  tenantId?: string;
 }

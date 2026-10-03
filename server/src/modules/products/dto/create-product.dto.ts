@@ -1,10 +1,10 @@
 import {
   IsString,
   IsOptional,
-  IsEmail,
   IsEnum,
   IsDecimal,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 
 import { ProductStatus } from '@prisma/client';
 
@@ -28,18 +28,30 @@ export class CreateProductDto {
   unit?: string;
 
   @IsOptional()
+  @Transform(({ value }) =>
+    value !== undefined && value !== null && value !== '' ? String(value) : undefined,
+  )
   @IsDecimal()
   purchasePrice?: string;
 
   @IsOptional()
+  @Transform(({ value }) =>
+    value !== undefined && value !== null && value !== '' ? String(value) : undefined,
+  )
   @IsDecimal()
   sellingPrice?: string;
 
   @IsOptional()
+  @Transform(({ value }) =>
+    value !== undefined && value !== null && value !== '' ? String(value) : undefined,
+  )
   @IsDecimal()
   taxRate?: string;
 
   @IsOptional()
+  @Transform(({ value }) =>
+    value !== undefined && value !== null && value !== '' ? String(value) : undefined,
+  )
   @IsDecimal()
   reorderLevel?: string;
 
@@ -47,6 +59,8 @@ export class CreateProductDto {
   @IsEnum(ProductStatus)
   status?: ProductStatus;
 
+  @IsOptional()
   @IsString()
-  tenantId!: string;
+  tenantId?: string;
 }
+

@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 
 import {
   IsDateString,
@@ -17,13 +17,13 @@ export class CreateDailyWorkReportDto {
   employeeId: string;
 
   @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
   @IsString()
-  @IsNotEmpty()
   projectId?: string;
 
   @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
   @IsString()
-  @IsNotEmpty()
   taskId?: string;
 
   @IsDateString()
@@ -60,4 +60,8 @@ export class CreateDailyWorkReportDto {
   @IsOptional()
   @IsString()
   managerRemarks?: string;
+
+  @IsOptional()
+  @IsString()
+  tenantId?: string;
 }

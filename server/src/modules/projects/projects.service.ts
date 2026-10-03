@@ -23,7 +23,9 @@ export class ProjectsService {
    * Create a project inside the authenticated tenant.
    */
   async create(dto: CreateProjectDto, userTenantId: string) {
-    const projectCode = dto.projectCode.trim();
+    const projectCode =
+      dto.projectCode?.trim() ||
+      `PRJ-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
     this.validateProjectDates(dto.startDate, dto.endDate);
 
@@ -65,7 +67,7 @@ export class ProjectsService {
 
     // Manager is optional, but if supplied it must belong
     // to the authenticated tenant.
-    if (dto.managerId) {
+    if (dto.managerId && dto.managerId.trim()) {
       await this.validateManagerTenant(dto.managerId, userTenantId);
     }
 
@@ -74,13 +76,13 @@ export class ProjectsService {
         projectCode,
         name: dto.name.trim(),
         description: dto.description?.trim() || null,
-        status: dto.status,
-        priority: dto.priority,
+        status: dto.status || 'PLANNING',
+        priority: dto.priority || 'MEDIUM',
         startDate: dto.startDate ? new Date(dto.startDate) : null,
         endDate: dto.endDate ? new Date(dto.endDate) : null,
         budget: dto.budget,
         clientId: client.id,
-        managerId: dto.managerId ?? null,
+        managerId: dto.managerId || null,
         tenantId: userTenantId,
       },
       include: {

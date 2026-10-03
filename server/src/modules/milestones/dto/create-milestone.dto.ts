@@ -7,6 +7,7 @@ import {
   Max,
   IsDateString,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { MilestonePriority, MilestoneStatus } from '@prisma/client';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -52,6 +53,11 @@ export class CreateMilestoneDto {
     default: 0,
   })
   @IsOptional()
+  @Transform(({ value }) =>
+    value !== undefined && value !== null && value !== ''
+      ? Number(value)
+      : undefined,
+  )
   @IsInt()
   @Min(0)
   @Max(100)
@@ -60,12 +66,18 @@ export class CreateMilestoneDto {
   @ApiProperty({
     example: '2026-08-01T00:00:00.000Z',
   })
+  @Transform(({ value }) => (value === '' ? undefined : value))
   @IsDateString()
   startDate: string;
 
   @ApiProperty({
     example: '2026-08-15T00:00:00.000Z',
   })
+  @Transform(({ value }) => (value === '' ? undefined : value))
   @IsDateString()
   deadline: string;
+
+  @IsOptional()
+  @IsString()
+  tenantId?: string;
 }

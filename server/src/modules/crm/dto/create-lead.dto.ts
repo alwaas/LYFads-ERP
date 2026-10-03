@@ -42,6 +42,7 @@ export class CreateLeadDto {
   @IsString()
   assignedToId?: string;
 
+  @IsOptional()
   @IsString()
-  tenantId!: string;
+  tenantId?: string;
 }

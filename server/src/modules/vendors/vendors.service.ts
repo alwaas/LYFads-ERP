@@ -26,9 +26,14 @@ export class VendorsService {
       );
     }
 
+    const vendorCode =
+      dto.vendorCode && dto.vendorCode.trim()
+        ? dto.vendorCode.trim()
+        : `VEND-${Date.now().toString().slice(-6)}`;
+
     const existing = await this.prisma.vendor.findFirst({
       where: {
-        vendorCode: dto.vendorCode,
+        vendorCode,
         tenantId: userTenantId,
       },
     });
@@ -42,7 +47,7 @@ export class VendorsService {
     const vendor = await this.prisma.vendor.create({
       data: {
         name: dto.name,
-        vendorCode: dto.vendorCode,
+        vendorCode,
         contactPerson: dto.contactPerson,
         email: dto.email,
         phone: dto.phone,

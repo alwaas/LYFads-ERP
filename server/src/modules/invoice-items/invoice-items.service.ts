@@ -35,7 +35,9 @@ export class InvoiceItemsService {
         taxRate: dto.taxRate ? new Prisma.Decimal(dto.taxRate) : undefined,
         taxAmount: dto.taxAmount ? new Prisma.Decimal(dto.taxAmount) : undefined,
         discount: dto.discount ? new Prisma.Decimal(dto.discount) : undefined,
-        lineTotal: new Prisma.Decimal(dto.lineTotal),
+        lineTotal: new Prisma.Decimal(
+          dto.lineTotal ?? (Number(dto.quantity) * Number(dto.unitPrice)).toString(),
+        ),
         invoiceId: dto.invoiceId,
         tenantId: userTenantId,
       },

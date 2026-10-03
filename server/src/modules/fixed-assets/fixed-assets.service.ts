@@ -21,10 +21,14 @@ export class FixedAssetsService {
   ) {}
 
   async createAsset(dto: CreateFixedAssetDto, tenantId: string) {
+    const assetCode =
+      dto.assetCode ||
+      `AST-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+
     const existing = await this.prisma.fixedAsset.findUnique({
       where: {
         assetCode_tenantId: {
-          assetCode: dto.assetCode,
+          assetCode,
           tenantId,
         },
       },
@@ -32,7 +36,7 @@ export class FixedAssetsService {
 
     if (existing) {
       throw new ConflictException(
-        `Asset with code ${dto.assetCode} already exists for this tenant`,
+        `Asset with code ${assetCode} already exists for this tenant`,
       );
     }
 
@@ -44,7 +48,7 @@ export class FixedAssetsService {
     return this.prisma.fixedAsset.create({
       data: {
         tenantId,
-        assetCode: dto.assetCode,
+        assetCode,
         name: dto.name,
         description: dto.description,
         category: dto.category || 'GENERAL',

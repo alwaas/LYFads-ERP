@@ -10,11 +10,20 @@ import { CreateAttachmentDto } from './dto/create-attachment.dto';
 export class AttachmentsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(dto: CreateAttachmentDto, userTenantId: string) {
+  async create(
+    dto: CreateAttachmentDto,
+    userTenantId: string,
+    currentUserId?: string,
+  ) {
+    const uploadedBy = dto.uploadedBy || currentUserId;
+    if (!uploadedBy) {
+      throw new ForbiddenException('Uploaded by user ID is required');
+    }
+
     // Validate uploader
     const user = await this.prisma.user.findUnique({
       where: {
-        id: dto.uploadedBy,
+        id: uploadedBy,
       },
       select: {
         id: true,
@@ -136,7 +145,7 @@ export class AttachmentsService {
         mimeType: dto.mimeType,
         fileSize: dto.fileSize,
         fileUrl: dto.fileUrl,
-        uploadedBy: dto.uploadedBy,
+        uploadedBy,
         tenantId: userTenantId,
         projectId: dto.projectId ?? null,
         taskId: dto.taskId ?? null,

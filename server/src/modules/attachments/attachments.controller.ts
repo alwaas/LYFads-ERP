@@ -37,7 +37,7 @@ export class AttachmentsController {
     @Body() dto: CreateAttachmentDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.attachmentsService.create(dto, user.tenantId);
+    return this.attachmentsService.create(dto, user.tenantId, user.id);
   }
 
   @Roles(

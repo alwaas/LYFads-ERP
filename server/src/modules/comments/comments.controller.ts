@@ -36,7 +36,7 @@ export class CommentsController {
     @Body() dto: CreateCommentDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.commentsService.create(dto, user.tenantId);
+    return this.commentsService.create(dto, user.tenantId, user.id);
   }
 
   @Roles(

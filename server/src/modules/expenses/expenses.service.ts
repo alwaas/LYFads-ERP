@@ -30,7 +30,7 @@ export class ExpensesService {
         status: dto.status,
         tenantId: userTenantId,
         userId,
-        vendorId: dto.vendorId,
+        vendorId: dto.vendorId || null,
       },
     });
 

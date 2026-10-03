@@ -1,4 +1,4 @@
-﻿import {
+import {
   IsEnum,
   IsNotEmpty,
   IsNumber,
@@ -6,13 +6,13 @@
   IsString,
   Min,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { DepreciationMethod } from '@prisma/client';
 
 export class CreateFixedAssetDto {
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
-  assetCode: string;
+  assetCode?: string;
 
   @IsNotEmpty()
   @IsString()
@@ -31,6 +31,11 @@ export class CreateFixedAssetDto {
   acquisitionDate: Date;
 
   @IsNotEmpty()
+  @Transform(({ value }) =>
+    value !== undefined && value !== null && value !== ''
+      ? Number(value)
+      : value,
+  )
   @IsNumber()
   @Min(0.01)
   cost: number;
@@ -40,12 +45,26 @@ export class CreateFixedAssetDto {
   depreciationMethod?: DepreciationMethod = DepreciationMethod.SLM;
 
   @IsNotEmpty()
+  @Transform(({ value }) =>
+    value !== undefined && value !== null && value !== ''
+      ? Number(value)
+      : value,
+  )
   @IsNumber()
   @Min(1)
   usefulLifeMonths: number;
 
   @IsOptional()
+  @Transform(({ value }) =>
+    value !== undefined && value !== null && value !== ''
+      ? Number(value)
+      : 0,
+  )
   @IsNumber()
   @Min(0)
   salvageValue?: number = 0;
+
+  @IsOptional()
+  @IsString()
+  tenantId?: string;
 }

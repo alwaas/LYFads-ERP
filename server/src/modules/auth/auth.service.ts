@@ -39,8 +39,13 @@ export class AuthService {
 
     const hashedPassword = await bcrypt.hash(createUserDto.password, 12);
 
+    const targetTenantId = createUserDto.tenantId || userTenantId;
+    if (!targetTenantId) {
+      throw new NotFoundException('Tenant not found');
+    }
+
     const targetTenant = await this.prisma.tenant.findUnique({
-      where: { id: createUserDto.tenantId },
+      where: { id: targetTenantId },
       select: { id: true, status: true },
     });
 
@@ -52,7 +57,7 @@ export class AuthService {
       throw new ForbiddenException('Tenant is not active');
     }
 
-    let tenantId = createUserDto.tenantId;
+    let tenantId: string = targetTenantId;
     let role = createUserDto.role as UserRole;
 
     if (requesterRole !== UserRole.SUPER_ADMIN) {

@@ -2,9 +2,9 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  IsUUID,
   MaxLength,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 
 export class CreateCommentDto {
   @IsString()
@@ -13,13 +13,20 @@ export class CreateCommentDto {
   message: string;
 
   @IsOptional()
-  @IsUUID()
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsString()
   projectId?: string;
 
   @IsOptional()
-  @IsUUID()
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsString()
   taskId?: string;
 
-  @IsUUID()
-  userId: string;
+  @IsOptional()
+  @IsString()
+  userId?: string;
+
+  @IsOptional()
+  @IsString()
+  tenantId?: string;
 }

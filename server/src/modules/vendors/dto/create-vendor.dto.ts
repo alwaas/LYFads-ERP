@@ -4,6 +4,7 @@ import {
   IsEmail,
   IsEnum,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 
 import { VendorStatus } from '@prisma/client';
 
@@ -11,14 +12,17 @@ export class CreateVendorDto {
   @IsString()
   name!: string;
 
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
   @IsString()
-  vendorCode!: string;
+  vendorCode?: string;
 
   @IsOptional()
   @IsString()
   contactPerson?: string;
 
   @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
   @IsEmail()
   email?: string;
 
@@ -66,6 +70,9 @@ export class CreateVendorDto {
   @IsEnum(VendorStatus)
   status?: VendorStatus;
 
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
   @IsString()
-  tenantId!: string;
+  tenantId?: string;
 }
+

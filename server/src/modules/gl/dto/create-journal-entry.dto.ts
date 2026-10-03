@@ -1,4 +1,4 @@
-﻿import {
+import {
   IsArray,
   IsDateString,
   IsNumber,
@@ -7,7 +7,7 @@
   Min,
   ValidateNested,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 
 export class CreateJournalEntryLineDto {
   @IsString()
@@ -16,10 +16,20 @@ export class CreateJournalEntryLineDto {
   @IsString()
   accountName: string;
 
+  @Transform(({ value }) =>
+    value !== undefined && value !== null && value !== ''
+      ? Number(value)
+      : value,
+  )
   @IsNumber()
   @Min(0)
   debit: number;
 
+  @Transform(({ value }) =>
+    value !== undefined && value !== null && value !== ''
+      ? Number(value)
+      : value,
+  )
   @IsNumber()
   @Min(0)
   credit: number;
@@ -34,10 +44,12 @@ export class CreateJournalEntryDto {
   description: string;
 
   @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
   @IsDateString()
   date?: string;
 
   @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
   @IsString()
   reference?: string;
 
@@ -45,4 +57,8 @@ export class CreateJournalEntryDto {
   @ValidateNested({ each: true })
   @Type(() => CreateJournalEntryLineDto)
   lines: CreateJournalEntryLineDto[];
+
+  @IsOptional()
+  @IsString()
+  tenantId?: string;
 }

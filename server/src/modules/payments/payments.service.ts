@@ -11,7 +11,7 @@ import { CreatePaymentDto } from './dto/create-payment.dto';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
 import { AllocatePaymentDto } from './dto/allocate-payment.dto';
 
-import { InvoiceStatus, PaymentStatus } from '@prisma/client';
+import { InvoiceStatus, PaymentMethod, PaymentStatus } from '@prisma/client';
 import { Prisma } from '@prisma/client';
 import { ActivityLogsService } from '../activity-logs/activity-logs.service';
 
@@ -68,13 +68,13 @@ export class PaymentsService {
     const newPayment = await this.prisma.$transaction(async (tx) => {
       const payment = await tx.payment.create({
         data: {
-          invoiceId: dto.invoiceId,
-          clientId: dto.clientId,
+          invoiceId: dto.invoiceId || null,
+          clientId: dto.clientId || null,
           amount: new Prisma.Decimal(dto.amount),
           paymentDate: new Date(dto.paymentDate),
-          method: dto.method,
-          referenceNo: dto.referenceNo,
-          remarks: dto.remarks,
+          method: dto.method || (dto as any).paymentMethod || PaymentMethod.CASH,
+          referenceNo: dto.referenceNo || null,
+          remarks: dto.remarks || null,
           status: PaymentStatus.ACTIVE,
           createdById: userId,
           tenantId: userTenantId,

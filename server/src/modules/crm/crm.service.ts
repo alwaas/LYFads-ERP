@@ -73,7 +73,7 @@ export class CrmService {
         source: dto.source,
         estimatedValue: dto.estimatedValue,
         remarks: dto.remarks,
-        assignedToId: dto.assignedToId,
+        assignedToId: dto.assignedToId || null,
         tenantId: userTenantId,
       },
       include: {

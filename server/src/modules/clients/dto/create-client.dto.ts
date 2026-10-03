@@ -1,11 +1,17 @@
 import { IsEmail, IsOptional, IsString } from 'class-validator';
 
 export class CreateClientDto {
+  @IsOptional()
   @IsString()
-  companyName!: string;
+  companyName?: string;
 
+  @IsOptional()
   @IsString()
-  contactPerson!: string;
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  contactPerson?: string;
 
   @IsEmail()
   email!: string;
@@ -46,6 +52,8 @@ export class CreateClientDto {
   @IsString()
   accountManagerId?: string;
 
+  @IsOptional()
   @IsString()
-  tenantId!: string;
+  tenantId?: string;
 }
+

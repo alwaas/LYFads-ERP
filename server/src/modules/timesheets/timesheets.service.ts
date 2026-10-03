@@ -6,6 +6,7 @@ import {
 
 import { PrismaService } from '../../database/prisma.service';
 import { ActivityLogsService } from '../activity-logs/activity-logs.service';
+import { Prisma } from '@prisma/client';
 
 import { CreateTimesheetDto } from './dto/create-timesheet.dto';
 import { UpdateTimesheetDto } from './dto/update-timesheet.dto';
@@ -36,12 +37,12 @@ export class TimesheetsService {
     const timesheet = await this.prisma.timesheet.create({
       data: {
         employeeId: dto.employeeId,
-        projectId: dto.projectId,
-        taskId: dto.taskId,
+        projectId: dto.projectId || null,
+        taskId: dto.taskId || null,
         workDate: new Date(dto.workDate),
         startTime: dto.startTime ? new Date(dto.startTime) : undefined,
         endTime: dto.endTime ? new Date(dto.endTime) : undefined,
-        hours: dto.hours,
+        hours: new Prisma.Decimal(dto.hours),
         description: dto.description,
         tenantId: userTenantId,
       },

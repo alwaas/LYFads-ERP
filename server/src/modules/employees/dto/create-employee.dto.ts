@@ -36,6 +36,7 @@ export class CreateEmployeeDto {
   @IsString()
   department?: string;
 
+  @IsOptional()
   @IsString()
-  tenantId!: string;
+  tenantId?: string;
 }

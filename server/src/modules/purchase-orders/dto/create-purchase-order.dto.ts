@@ -8,7 +8,7 @@ import {
   ValidateNested,
   Min,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 
 import { PurchaseOrderStatus } from '@prisma/client';
 
@@ -16,6 +16,11 @@ export class PurchaseOrderItemDto {
   @IsString()
   description!: string;
 
+  @Transform(({ value }) =>
+    value !== undefined && value !== null && value !== ''
+      ? Number(value)
+      : value,
+  )
   @IsNumber()
   @Min(0)
   quantity!: number;
@@ -24,16 +29,31 @@ export class PurchaseOrderItemDto {
   @IsString()
   unit?: string;
 
+  @Transform(({ value }) =>
+    value !== undefined && value !== null && value !== ''
+      ? Number(value)
+      : value,
+  )
   @IsNumber()
   @Min(0)
   unitPrice!: number;
 
   @IsOptional()
+  @Transform(({ value }) =>
+    value !== undefined && value !== null && value !== ''
+      ? Number(value)
+      : undefined,
+  )
   @IsNumber()
   @Min(0)
   taxRate?: number;
 
   @IsOptional()
+  @Transform(({ value }) =>
+    value !== undefined && value !== null && value !== ''
+      ? Number(value)
+      : undefined,
+  )
   @IsNumber()
   @Min(0)
   discount?: number;
@@ -54,6 +74,7 @@ export class CreatePurchaseOrderDto {
   orderDate!: string;
 
   @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
   @IsDateString()
   expectedDeliveryDate?: string;
 
@@ -65,6 +86,10 @@ export class CreatePurchaseOrderDto {
   @ValidateNested({ each: true })
   @Type(() => PurchaseOrderItemDto)
   items!: PurchaseOrderItemDto[];
+
+  @IsOptional()
+  @IsString()
+  tenantId?: string;
 }
 
 export class UpdatePurchaseOrderDto {
