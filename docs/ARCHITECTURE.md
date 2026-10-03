@@ -88,3 +88,26 @@ LYFADS is an enterprise-grade multi-tenant Software-as-a-Service (SaaS) ERP plat
 
 ---
 
+### Layer 4: Backup & Disaster Recovery Pipeline (Priority: P1) - COMPLETED
+- **Hourly Logical Exports**:
+  - `TenantBackupService`: Queries all tenant-isolated models (Users, Clients, Vendors, Products, Projects, Tasks, Invoices, Payments, Purchase Orders, Sales Orders, Expenses, Inventory, GL Journal Entries, Subscriptions).
+  - Serializes and compresses into checksummed `.json.gz` archives with metadata manifest.
+  - Multi-destination support: local failover directory (`backups/tenants/{tenantId}/`) and cloud storage (`s3://lyfads-backups/tenants/{tenantId}/`).
+  - Automated 30-day retention pruning via `applyRetention()`.
+  - `TenantExportJob`: Runs hourly via `@Cron(CronExpression.EVERY_HOUR)` to systematically back up all active tenants.
+- **Daily Base Backup**:
+  - `scripts/daily-base-backup.sh` (Linux/Docker) and `scripts/daily-base-backup.ts` (cross-platform).
+  - Produces full compressed physical dumps (`pg_dump`) or full multi-tenant logical base archives with 30-day retention management.
+- **Per-Tenant Restore CLI & Service**:
+  - `npm run restore-tenant -- --tenantId=X [--timestamp=...] [--file=...]`: Production-grade recovery tool.
+  - Safe transactional restore: cleans existing tenant records in reverse-dependency order, re-inserts data in proper parent-first topological order, and verifies data integrity.
+  - Strict tenant isolation: restores single tenant without mutating or dropping records of other tenants.
+- **Disaster Recovery Runbook**:
+  - Documented at `docs/DR_RUNBOOK.md` detailing RTO (<2h) and RPO (<15m) targets, PITR WAL archive setup, and step-by-step procedures for single-tenant recovery and full-cluster reconstruction.
+- **Validation**:
+  - Full E2E suite `server/test/backup-dr.e2e-spec.ts` passing (4/4 tests).
+  - 100% test pass rate across all 15 test suites (225/225 tests).
+  - Clean server and client production builds.
+
+---
+

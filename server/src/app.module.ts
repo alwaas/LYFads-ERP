@@ -50,12 +50,14 @@ import { GlModule } from './modules/gl/gl.module';
 import { WebhooksModule } from './modules/webhooks/webhooks.module';
 import { RateLimitModule } from './common/rate-limit/rate-limit.module';
 import { RateLimitMiddleware } from './common/rate-limit/rate-limit.middleware';
+import { BackupModule } from './modules/backup/backup.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    BackupModule,
     RateLimitModule,
     IdempotencyModule,
     PrismaModule,

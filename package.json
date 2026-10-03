@@ -6,6 +6,8 @@
     "build:server": "npm --prefix server run build",
     "build:client": "npm --prefix client run build",
     "test:e2e": "npm --prefix server run test:e2e",
-    "test": "npm --prefix server test"
+    "test": "npm --prefix server test",
+    "restore-tenant": "npm --prefix server run restore-tenant --",
+    "backup:base": "npm --prefix server run backup:base"
   }
 }
