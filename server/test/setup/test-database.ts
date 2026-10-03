@@ -62,6 +62,9 @@ export async function cleanDatabase() {
     await prisma.processedWebhookEvent.deleteMany();
     await prisma.subscription.deleteMany();
     await prisma.idempotencyKey.deleteMany();
+    await prisma.assetDisposal.deleteMany();
+    await prisma.depreciationSchedule.deleteMany();
+    await prisma.fixedAsset.deleteMany();
     await prisma.journalEntryLine.deleteMany();
     await prisma.journalEntry.deleteMany();
     await prisma.paymentAllocation.deleteMany();

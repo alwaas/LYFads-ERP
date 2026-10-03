@@ -828,6 +828,9 @@ model Tenant {
   idempotencyKeys    IdempotencyKey[]
   journalEntries     JournalEntry[]
   subscriptions      Subscription[]
+  fixedAssets            FixedAsset[]
+  depreciationSchedules  DepreciationSchedule[]
+  assetDisposals         AssetDisposal[]
 
   @@map("tenants")
 }
@@ -1169,6 +1172,85 @@ model Subscription {
 
   @@index([tenantId, status])
   @@map("subscriptions")
+}
+
+enum DepreciationMethod {
+  SLM
+  WDV
+}
+
+enum AssetStatus {
+  ACTIVE
+  DISPOSED
+}
+
+model FixedAsset {
+  id                      String                 @id @default(cuid())
+  tenantId                String
+  assetCode               String
+  name                    String
+  description             String?
+  category                String?                @default("GENERAL")
+  acquisitionDate         DateTime
+  cost                    Decimal                @db.Decimal(12, 2)
+  depreciationMethod      DepreciationMethod     @default(SLM)
+  usefulLifeMonths        Int
+  salvageValue            Decimal                @default(0) @db.Decimal(12, 2)
+  accumulatedDepreciation Decimal                @default(0) @db.Decimal(12, 2)
+  bookValue               Decimal                @db.Decimal(12, 2)
+  status                  AssetStatus            @default(ACTIVE)
+  createdAt               DateTime               @default(now())
+  updatedAt               DateTime               @updatedAt
+
+  tenant                  Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  schedules               DepreciationSchedule[]
+  disposals               AssetDisposal[]
+
+  @@unique([assetCode, tenantId])
+  @@index([tenantId, status])
+  @@map("fixed_assets")
+}
+
+model DepreciationSchedule {
+  id                      String     @id @default(cuid())
+  assetId                 String
+  tenantId                String
+  month                   String     // Format: YYYY-MM
+  depreciationAmount      Decimal    @db.Decimal(12, 2)
+  accumulatedDepreciation Decimal    @db.Decimal(12, 2)
+  bookValue               Decimal    @db.Decimal(12, 2)
+  postedToGL              Boolean    @default(false)
+  glEntryId               String?
+  createdAt               DateTime   @default(now())
+  updatedAt               DateTime   @updatedAt
+
+  asset                   FixedAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  tenant                  Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([assetId, month])
+  @@index([tenantId, month])
+  @@map("depreciation_schedules")
+}
+
+model AssetDisposal {
+  id           String     @id @default(cuid())
+  assetId      String
+  tenantId     String
+  disposalDate DateTime
+  salePrice    Decimal    @db.Decimal(12, 2)
+  bookValue    Decimal    @db.Decimal(12, 2)
+  gainLoss     Decimal    @db.Decimal(12, 2)
+  glEntryId    String?
+  notes        String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  asset        FixedAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  tenant       Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([assetId])
+  @@index([tenantId])
+  @@map("asset_disposals")
 }
 
 

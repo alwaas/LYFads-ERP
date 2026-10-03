@@ -110,4 +110,34 @@ LYFADS is an enterprise-grade multi-tenant Software-as-a-Service (SaaS) ERP plat
   - Clean server and client production builds.
 
 ---
+### Layer 5: Fixed Assets Module (Priority: P2) - COMPLETED
+- **Database Schema**:
+  - `FixedAsset`: `id`, `tenantId`, `assetCode`, `name`, `acquisitionDate`, `cost`, `depreciationMethod` (`SLM` | `WDV`), `usefulLifeMonths`, `accumulatedDepreciation`, `bookValue`, `status` (`ACTIVE` | `DISPOSED`), `glAccountId`, `notes`.
+  - `DepreciationSchedule`: `id`, `assetId`, `month` (`YYYY-MM`), `depreciationAmount`, `accumulatedDepreciation`, `postedToGL`, `glEntryId`. Unique constraint on `(assetId, month)`.
+  - `AssetDisposal`: `id`, `assetId` (unique), `disposalDate`, `salePrice`, `bookValue`, `gainLoss`, `glEntryId`, `notes`.
+- **Fixed Assets Service & Lifecycle**:
+  - `createAsset`: Initializes asset with `status: ACTIVE`, `bookValue = cost`, `accumulatedDepreciation = 0`.
+  - `runDepreciationForMonth`: Idempotent monthly depreciation run for active assets.
+    - Calculates monthly depreciation: SLM (`cost / usefulLifeMonths`), WDV (`bookValue * monthlyRate`). Caps depreciation so bookValue never drops below zero.
+    - Creates `DepreciationSchedule` entry.
+    - Posts balanced double-entry GL journal entry: Debit `6010` (Depreciation Expense), Credit `1590` (Accumulated Depreciation).
+  - `disposeAsset`: Disposes fixed asset, records sale price, calculates gain/loss (`salePrice - bookValue`), posts balanced GL entry (Debit Cash/Bank, Debit Accum Dep, Credit Cost, Credit Gain `4900` or Debit Loss `6900`), marks status `DISPOSED`, resets bookValue to 0.
+  - Reports:
+    - Asset Register: `GET /reports/fixed-assets/register` - comprehensive asset register including total cost, total accumulated depreciation, and net book value.
+    - Depreciation Schedule: `GET /reports/fixed-assets/depreciation` - monthly schedules filtered by asset or month.
+- **Scheduled Job**:
+  - `DepreciationJob`: Runs on 1st of every month via `@Cron(CronExpression.EVERY_1ST_DAY_OF_MONTH_AT_MIDNIGHT)`.
+- **Controllers & Endpoints**:
+  - `POST /fixed-assets`
+  - `GET /fixed-assets`
+  - `GET /fixed-assets/:id`
+  - `POST /fixed-assets/depreciation/run`
+  - `POST /fixed-assets/:id/dispose`
+  - `GET /reports/fixed-assets/register`
+  - `GET /reports/fixed-assets/depreciation`
+- **Validation**:
+  - Full E2E suite `server/test/fixed-assets.e2e-spec.ts` passing (8/8 tests).
+  - 100% test pass rate across all 16 test suites (233/233 tests).
+  - Clean server and client production builds.
 
+---

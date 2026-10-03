@@ -51,12 +51,14 @@ import { WebhooksModule } from './modules/webhooks/webhooks.module';
 import { RateLimitModule } from './common/rate-limit/rate-limit.module';
 import { RateLimitMiddleware } from './common/rate-limit/rate-limit.middleware';
 import { BackupModule } from './modules/backup/backup.module';
+import { FixedAssetsModule } from './modules/fixed-assets/fixed-assets.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    FixedAssetsModule,
     BackupModule,
     RateLimitModule,
     IdempotencyModule,
