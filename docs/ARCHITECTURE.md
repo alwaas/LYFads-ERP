@@ -229,3 +229,25 @@ LYFADS is an enterprise-grade multi-tenant Software-as-a-Service (SaaS) ERP plat
   - Clean server and client production builds.
 
 ---
+### Layer 9: API Versioning (Priority: P4) - COMPLETED
+- **URL Versioning & Prefix Architecture**:
+  - Global API prefix: `/api` configured via `app.setGlobalPrefix('api', { exclude: ['health', 'metrics'] })`.
+  - URI versioning: `app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' })`.
+  - All modern endpoints reside at `/api/v1/...` (e.g., `/api/v1/invoices`, `/api/v1/payments`, `/api/v1/gl/journal-entries`).
+  - Response header `X-API-Version: 1` automatically included on version 1 endpoints.
+- **Unsupported & Future Version Routing**:
+  - Routes requesting unsupported or future versions (e.g., `/api/v2/...`) return standard HTTP 404 with structured error response until v2 implementations are deployed.
+- **Deprecation & Sunset Notices for Legacy Routes**:
+  - `handleApiVersioning` middleware intercepts legacy unversioned requests (e.g., `/invoices`, `/payments`, `/api/invoices`).
+  - Automatically annotates responses with RFC deprecation headers:
+    - `Deprecation: true`
+    - `Sunset: 2027-04-01`
+    - `X-API-Version: 1`
+  - Rewrites internal request dispatch to `/api/v1/...` ensuring full backward-compatibility without breaking existing client integrations.
+- **Version Neutral System Endpoints**:
+  - Health checks (`GET /health`) and Prometheus metrics (`GET /metrics`) are designated with `@Controller({ version: VERSION_NEUTRAL })` and excluded from the global `/api` prefix, ensuring monitoring agents and orchestrators (Kubernetes, Prometheus) can query system probes at `/health` and `/metrics` without deprecation headers.
+- **Validation**:
+  - Dedicated E2E test suite `server/test/api-versioning.e2e-spec.ts` passing (9/9 tests).
+  - Clean server and client production builds.
+
+---

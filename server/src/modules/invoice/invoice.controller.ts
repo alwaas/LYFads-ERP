@@ -20,7 +20,7 @@ import { IdempotencyGuard } from '../../common/idempotency/idempotency.guard';
 import { CurrentUser } from '../../common/decorators/tenant.decorator';
 import type { AuthenticatedUser } from '../../common/types/auth-user.type';
 
-@Controller('invoice')
+@Controller(['invoice', 'invoices'])
 @UseGuards(JwtAuthGuard)
 export class InvoiceController {
   constructor(private readonly invoiceService: InvoiceService) {}

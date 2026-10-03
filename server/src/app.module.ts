@@ -131,6 +131,8 @@ import { RolesModule } from './modules/roles/roles.module';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(MetricsMiddleware, RateLimitMiddleware).forRoutes('*');
+    consumer
+      .apply(MetricsMiddleware, RateLimitMiddleware)
+      .forRoutes('*');
   }
 }
