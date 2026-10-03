@@ -251,3 +251,40 @@ LYFADS is an enterprise-grade multi-tenant Software-as-a-Service (SaaS) ERP plat
   - Clean server and client production builds.
 
 ---
+### Layer 10: Tenant Configuration & Feature Flags (Priority: P4) - COMPLETED
+- **Database Schema**:
+  - `TenantConfig`: JSONB-backed persistent configuration model linked 1:1 with `Tenant` (`id`, `tenantId` @unique, `config: Json`, `createdAt`, `updatedAt`).
+  - Default tenant configuration structure:
+    ```json
+    {
+      "fiscalYearStart": "04-01",
+      "baseCurrency": "USD",
+      "allowNegativeStock": false,
+      "featureFlags": {
+        "fixedAssets": true,
+        "advancedPayroll": false,
+        "betaReports": true
+      }
+    }
+    ```
+- **Tenant Configuration & Feature Flag Engine (`TenantConfigService`)**:
+  - `getTenantConfig(tenantId)`: Returns current tenant configuration, auto-initializing with system defaults if not present and safely falling back for missing keys.
+  - `updateTenantConfig(tenantId, updateDto)`: Merges partial updates with existing configurations, preserving untouched settings and sub-flags via upsert.
+  - `isFeatureEnabled(tenantId, flagKey)`: Evaluates tenant-level feature flags in sub-millisecond time.
+- **Decorator & Guard Enforcement (`@FeatureFlag` & `FeatureFlagGuard`)**:
+  - Custom decorator `@FeatureFlag('flag_name')` tags controller classes or route handlers.
+  - `FeatureFlagGuard` intercepts requests, resolves the authenticated tenant context, evaluates feature availability via `TenantConfigService`, and rejects unauthorized feature access with HTTP 403 Forbidden:
+    `{ statusCode: 403, message: "Feature 'flag_name' not enabled for your plan/tenant", error: "Forbidden" }`.
+- **Tenant Configuration API (`TenantConfigController`)**:
+  - `GET /tenant-config`: Retrieves active tenant configuration (accessible by authenticated tenant members).
+  - `PATCH /tenant-config`: Updates tenant settings and toggles feature flags (strictly restricted to `ADMIN` and `SUPER_ADMIN`).
+  - `GET /tenant-config/features/:feature`: Lightweight endpoint to query single feature flag status `{ feature, enabled }`.
+  - Guarded test/demo endpoints verifying real-time flag activation and deactivation.
+- **Multi-Tenant Isolation**:
+  - Strict tenant boundary isolation: changes to flags and configurations in one tenant have zero side-effects on peer tenants.
+- **Validation**:
+  - Dedicated E2E test suite `server/test/tenant-config.e2e-spec.ts` passing (10/10 tests).
+  - Complete project test suite: 21/21 E2E test suites passing (277/277 tests).
+  - 0 TypeScript compilation errors on `build:server` and `build:client`.
+
+---

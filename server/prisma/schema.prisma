@@ -839,6 +839,7 @@ model Tenant {
   userRoleAssignments    UserRoleAssignment[]
   userPermissions        UserPermission[]
   sodConflictLogs        SoDConflictLog[]
+  tenantConfig           TenantConfig?
 
   @@map("tenants")
 }
@@ -1355,6 +1356,19 @@ model SoDConflictLog {
   @@index([tenantId])
   @@index([userId])
   @@map("sod_conflict_logs")
+}
+
+model TenantConfig {
+  id        String   @id @default(cuid())
+  tenantId  String   @unique
+  config    Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("tenant_configs")
 }
 
 

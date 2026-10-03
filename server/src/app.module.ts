@@ -56,6 +56,7 @@ import { DataExportModule } from './modules/data-export/data-export.module';
 import { MetricsMiddleware } from './modules/health/metrics.middleware';
 import { SodModule } from './modules/sod/sod.module';
 import { RolesModule } from './modules/roles/roles.module';
+import { TenantConfigModule } from './modules/tenant-config/tenant-config.module';
 
 @Module({
   imports: [
@@ -105,6 +106,7 @@ import { RolesModule } from './modules/roles/roles.module';
     WebhooksModule,
     SodModule,
     RolesModule,
+    TenantConfigModule,
   ],
   providers: [
     {
