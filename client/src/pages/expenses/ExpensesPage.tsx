@@ -4,6 +4,7 @@ import { Wallet, Plus, Search, Trash2, Eye, Edit } from "lucide-react";
 import toast from "react-hot-toast";
 
 import PageLoader from "../../components/common/PageLoader";
+import ExportDropdown from "../../components/common/ExportDropdown";
 import { expenseService } from "../../services/expense.service";
 import type { Expense, ExpenseCategory, ExpenseStatus } from "../../types/expense";
 
@@ -58,6 +59,26 @@ const ExpensesPage = () => {
     return matchesSearch && matchesCategory && matchesStatus;
   });
 
+  const exportHeaders = [
+    "Description",
+    "Vendor",
+    "Category",
+    "Amount (INR)",
+    "Date",
+    "Payment Method",
+    "Status",
+  ];
+
+  const exportRows = filteredExpenses.map((e) => [
+    e.description,
+    e.vendor,
+    e.category,
+    e.amount,
+    new Date(e.expenseDate).toLocaleDateString(),
+    e.paymentMethod,
+    e.status,
+  ]);
+
   const handleDelete = (id: string) => {
     if (window.confirm("Are you sure you want to delete this expense?")) {
       deleteMutation.mutate(id);
@@ -92,13 +113,22 @@ const ExpensesPage = () => {
           </p>
         </div>
 
-        <a
-          href="/expenses/add"
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
-        >
-          <Plus className="h-4 w-4" />
-          Add Expense
-        </a>
+        <div className="flex items-center gap-3">
+          <ExportDropdown
+            title="Expenses Register"
+            filename={`expenses-${new Date().toISOString().split("T")[0]}`}
+            headers={exportHeaders}
+            rows={exportRows}
+          />
+
+          <a
+            href="/expenses/add"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+          >
+            <Plus className="h-4 w-4" />
+            Add Expense
+          </a>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

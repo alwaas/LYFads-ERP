@@ -33,7 +33,7 @@ export class AttendanceController {
     @Body() dto: CreateAttendanceDto,
     @GetUser() user: AuthenticatedUser,
   ) {
-    return this.attendanceService.checkIn(dto, user.tenantId);
+    return this.attendanceService.checkIn(dto, user.tenantId, user);
   }
 
   @Roles(
@@ -47,7 +47,7 @@ export class AttendanceController {
     @Param('employeeId') employeeId: string,
     @GetUser() user: AuthenticatedUser,
   ) {
-    return this.attendanceService.checkOut(employeeId, user.tenantId);
+    return this.attendanceService.checkOut(employeeId, user.tenantId, user);
   }
 
   @Roles(
@@ -58,7 +58,7 @@ export class AttendanceController {
   )
   @Get('today')
   todayAttendance(@GetUser() user: AuthenticatedUser) {
-    return this.attendanceService.todayAttendance(user.tenantId);
+    return this.attendanceService.todayAttendance(user.tenantId, user);
   }
 
   @Roles(
@@ -72,6 +72,6 @@ export class AttendanceController {
     @Query() query: AttendanceHistoryDto,
     @GetUser() user: AuthenticatedUser,
   ) {
-    return this.attendanceService.attendanceHistory(query, user.tenantId);
+    return this.attendanceService.attendanceHistory(query, user.tenantId, user);
   }
 }

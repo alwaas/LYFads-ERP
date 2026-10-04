@@ -15,7 +15,8 @@ import { UpdateLeaveStatusDto } from './dto/update-leave-status.dto';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 import { SearchDto } from '../../common/dto/search.dto';
 
-import { Prisma } from '@prisma/client';
+import { Prisma, UserRole } from '@prisma/client';
+import type { AuthenticatedUser } from '../../common/types/auth-user.type';
 
 @Injectable()
 export class LeavesService {
@@ -24,7 +25,23 @@ export class LeavesService {
     private readonly activityLogsService: ActivityLogsService,
   ) {}
 
-  async create(dto: CreateLeaveDto, userTenantId: string) {
+  async create(
+    dto: CreateLeaveDto,
+    userTenantId: string,
+    user?: AuthenticatedUser,
+  ) {
+    // If caller is EMPLOYEE, enforce their own employeeId
+    if (user && user.role === UserRole.EMPLOYEE) {
+      const callerUserId = user.id || user.userId;
+      const emp = await this.prisma.employee.findUnique({
+        where: { userId: callerUserId },
+      });
+      if (!emp) {
+        throw new NotFoundException('Employee profile not found.');
+      }
+      dto.employeeId = emp.id;
+    }
+
     const employee = await this.prisma.employee.findUnique({
       where: {
         id: dto.employeeId,
@@ -108,7 +125,12 @@ export class LeavesService {
     return leave;
   }
 
-  async update(id: string, dto: UpdateLeaveDto, userTenantId: string) {
+  async update(
+    id: string,
+    dto: UpdateLeaveDto,
+    userTenantId: string,
+    user?: AuthenticatedUser,
+  ) {
     const leave = await this.prisma.leave.findUnique({
       where: {
         id,
@@ -122,6 +144,18 @@ export class LeavesService {
     // Verify tenant ownership
     if (leave.tenantId !== userTenantId) {
       throw new ForbiddenException('Access denied to this leave request');
+    }
+
+    // Role-based check: Employee can only update their own leave
+    if (user && user.role === UserRole.EMPLOYEE) {
+      const callerUserId = user.id || user.userId;
+      const emp = await this.prisma.employee.findUnique({
+        where: { userId: callerUserId },
+        select: { id: true },
+      });
+      if (leave.employeeId !== emp?.id) {
+        throw new ForbiddenException('Access denied to this leave request');
+      }
     }
 
     if (
@@ -185,6 +219,7 @@ export class LeavesService {
     id: string,
     dto: UpdateLeaveStatusDto,
     userTenantId: string,
+    _user?: AuthenticatedUser,
   ) {
     const leave = await this.prisma.leave.findUnique({
       where: {
@@ -246,34 +281,47 @@ export class LeavesService {
     pagination: PaginationDto,
     search: SearchDto,
     userTenantId: string,
+    user?: AuthenticatedUser,
   ) {
     const { skip, limit } = pagination;
 
-    const where: Prisma.LeaveWhereInput = search.search
-      ? {
-          tenantId: userTenantId,
-          OR: [
-            {
-              reason: {
-                contains: search.search,
-                mode: Prisma.QueryMode.insensitive,
+    let employeeFilter: string | undefined;
+
+    if (user && user.role === UserRole.EMPLOYEE) {
+      const callerUserId = user.id || user.userId;
+      const employee = await this.prisma.employee.findUnique({
+        where: { userId: callerUserId },
+        select: { id: true },
+      });
+      employeeFilter = employee?.id ?? 'none';
+    }
+
+    const where: Prisma.LeaveWhereInput = {
+      tenantId: userTenantId,
+      ...(employeeFilter ? { employeeId: employeeFilter } : {}),
+      ...(search.search
+        ? {
+            OR: [
+              {
+                reason: {
+                  contains: search.search,
+                  mode: Prisma.QueryMode.insensitive,
+                },
               },
-            },
-            {
-              employee: {
-                user: {
-                  fullName: {
-                    contains: search.search,
-                    mode: Prisma.QueryMode.insensitive,
+              {
+                employee: {
+                  user: {
+                    fullName: {
+                      contains: search.search,
+                      mode: Prisma.QueryMode.insensitive,
+                    },
                   },
                 },
               },
-            },
-          ],
-        }
-      : {
-          tenantId: userTenantId,
-        };
+            ],
+          }
+        : {}),
+    };
 
     const [data, total] = await this.prisma.$transaction([
       this.prisma.leave.findMany({
@@ -311,7 +359,11 @@ export class LeavesService {
     };
   }
 
-  async findOne(id: string, userTenantId: string) {
+  async findOne(
+    id: string,
+    userTenantId: string,
+    user?: AuthenticatedUser,
+  ) {
     const leave = await this.prisma.leave.findUnique({
       where: {
         id,
@@ -340,6 +392,19 @@ export class LeavesService {
       throw new ForbiddenException('Access denied to this leave request');
     }
 
+    // Role-based check: Employee can only view their own leave
+    if (user && user.role === UserRole.EMPLOYEE) {
+      const callerUserId = user.id || user.userId;
+      const emp = await this.prisma.employee.findUnique({
+        where: { userId: callerUserId },
+        select: { id: true },
+      });
+      if (leave.employeeId !== emp?.id) {
+        throw new ForbiddenException('Access denied to this leave request');
+      }
+    }
+
     return leave;
   }
 }
+

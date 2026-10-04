@@ -132,6 +132,16 @@ export class AuthService {
       tenantId: user.tenantId,
     });
 
+    const employee = await this.prisma.employee.findUnique({
+      where: { userId: user.id },
+      select: {
+        id: true,
+        department: true,
+        designation: true,
+        employeeCode: true,
+      },
+    });
+
     return {
       accessToken,
       user: {
@@ -141,7 +151,44 @@ export class AuthService {
         email: user.email,
         role: user.role,
         tenantId: user.tenantId,
+        department: employee?.department || null,
+        designation: employee?.designation || null,
+        employeeCode: employee?.employeeCode || null,
+        employeeId: employee?.id || null,
       },
+    };
+  }
+
+  async getProfile(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        role: true,
+        tenantId: true,
+        isActive: true,
+      },
+    });
+    if (!user) {
+      throw new NotFoundException('User not found.');
+    }
+    const employee = await this.prisma.employee.findUnique({
+      where: { userId },
+      select: {
+        id: true,
+        department: true,
+        designation: true,
+        employeeCode: true,
+      },
+    });
+    return {
+      ...user,
+      department: employee?.department || null,
+      designation: employee?.designation || null,
+      employeeCode: employee?.employeeCode || null,
+      employeeId: employee?.id || null,
     };
   }
 }

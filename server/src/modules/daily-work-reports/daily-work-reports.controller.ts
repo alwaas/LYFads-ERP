@@ -41,7 +41,7 @@ export class DailyWorkReportsController {
     @Body() dto: CreateDailyWorkReportDto,
     @GetUser() user: AuthenticatedUser,
   ) {
-    return this.dailyWorkReportsService.create(dto, user.tenantId);
+    return this.dailyWorkReportsService.create(dto, user.tenantId, user);
   }
 
   @Roles(
@@ -60,6 +60,7 @@ export class DailyWorkReportsController {
       pagination,
       search,
       user.tenantId,
+      user,
     );
   }
 
@@ -71,7 +72,7 @@ export class DailyWorkReportsController {
   )
   @Get(':id')
   findOne(@Param('id') id: string, @GetUser() user: AuthenticatedUser) {
-    return this.dailyWorkReportsService.findOne(id, user.tenantId);
+    return this.dailyWorkReportsService.findOne(id, user.tenantId, user);
   }
 
   @Roles(
@@ -86,7 +87,7 @@ export class DailyWorkReportsController {
     @Body() dto: UpdateDailyWorkReportDto,
     @GetUser() user: AuthenticatedUser,
   ) {
-    return this.dailyWorkReportsService.update(id, dto, user.tenantId);
+    return this.dailyWorkReportsService.update(id, dto, user.tenantId, user);
   }
 
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MANAGER)
@@ -96,12 +97,12 @@ export class DailyWorkReportsController {
     @Body() dto: UpdateDailyWorkReportStatusDto,
     @GetUser() user: AuthenticatedUser,
   ) {
-    return this.dailyWorkReportsService.updateStatus(id, dto, user.tenantId);
+    return this.dailyWorkReportsService.updateStatus(id, dto, user.tenantId, user);
   }
 
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
   @Delete(':id')
   remove(@Param('id') id: string, @GetUser() user: AuthenticatedUser) {
-    return this.dailyWorkReportsService.remove(id, user.tenantId);
+    return this.dailyWorkReportsService.remove(id, user.tenantId, user);
   }
 }

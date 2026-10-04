@@ -3,6 +3,8 @@ import toast from "react-hot-toast";
 
 import DashboardLayout from "../../layouts/DashboardLayout";
 import AttendanceTable from "../../components/attendance/AttendanceTable";
+import ExportDropdown from "../../components/common/ExportDropdown";
+import { useAuthStore } from "../../stores/auth.store";
 
 import {
   getAttendanceHistory,
@@ -11,6 +13,8 @@ import {
 import type { Attendance } from "../../types/attendance";
 
 function AttendanceHistoryPage() {
+  const user = useAuthStore((state) => state.user);
+  const isEmployee = user?.role === "EMPLOYEE";
   const [attendance, setAttendance] = useState<Attendance[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -59,11 +63,15 @@ function AttendanceHistoryPage() {
 
   const filteredAttendance = useMemo(() => {
     return attendance.filter((item) => {
+      if (isEmployee && item.employee?.user?.id !== user?.id) {
+        return false;
+      }
+
       const employeeName =
-        item.employee.user.fullName.toLowerCase();
+        item.employee?.user?.fullName?.toLowerCase() || "";
 
       const employeeCode =
-        item.employee.employeeCode.toLowerCase();
+        item.employee?.employeeCode?.toLowerCase() || "";
 
       const matchesSearch =
         employeeName.includes(
@@ -103,6 +111,8 @@ function AttendanceHistoryPage() {
     statusFilter,
     fromDate,
     toDate,
+    isEmployee,
+    user?.id,
   ]);
 
   const totalPages = Math.ceil(
@@ -118,104 +128,65 @@ function AttendanceHistoryPage() {
         rowsPerPage
     );
 
-  const exportCSV = () => {
-    if (filteredAttendance.length === 0) {
-      toast.error(
-        "No attendance records to export."
-      );
-      return;
-    }
+  const exportHeaders = [
+    "Employee Name",
+    "Employee Code",
+    "Date",
+    "Check In",
+    "Check Out",
+    "Working Hours",
+    "Status",
+  ];
 
-    const headers = [
-      "Employee Name",
-      "Employee Code",
-      "Date",
-      "Check In",
-      "Check Out",
-      "Working Hours",
-      "Status",
-    ];
+  const exportRows = useMemo(() => {
+    return filteredAttendance.map((item) => {
+      let hoursStr = "-";
+      if (item.checkIn && item.checkOut) {
+        const diffMs =
+          new Date(item.checkOut).getTime() - new Date(item.checkIn).getTime();
+        const hrs = Math.floor(diffMs / 3600000);
+        const mins = Math.floor((diffMs % 3600000) / 60000);
+        hoursStr = `${hrs}h ${mins}m (${(diffMs / 3600000).toFixed(1)} hrs)`;
+      } else if (item.checkIn) {
+        hoursStr = "In Progress";
+      }
 
-    const rows =
-      filteredAttendance.map((item) => [
-        item.employee.user.fullName,
-        item.employee.employeeCode,
+      return [
+        item.employee?.user?.fullName || "Unknown",
+        item.employee?.employeeCode || "-",
         new Date(item.date).toLocaleDateString(),
         item.checkIn
-          ? new Date(
-              item.checkIn
-            ).toLocaleTimeString([], {
+          ? new Date(item.checkIn).toLocaleTimeString([], {
               hour: "2-digit",
               minute: "2-digit",
             })
           : "-",
         item.checkOut
-          ? new Date(
-              item.checkOut
-            ).toLocaleTimeString([], {
+          ? new Date(item.checkOut).toLocaleTimeString([], {
               hour: "2-digit",
               minute: "2-digit",
             })
-          : "-",
-        item.workingHours ?? "-",
+          : "Not Checked Out",
+        hoursStr,
         item.status,
-      ]);
-
-    const csvContent = [
-      headers,
-      ...rows,
-    ]
-      .map((row) =>
-        row
-          .map((value) => `"${value}"`)
-          .join(",")
-      )
-      .join("\n");
-
-    const blob = new Blob(
-      [csvContent],
-      {
-        type: "text/csv;charset=utf-8;",
-      }
-    );
-
-    const url =
-      URL.createObjectURL(blob);
-
-    const link =
-      document.createElement("a");
-
-    link.href = url;
-    link.download =
-      "attendance-history.csv";
-
-    link.click();
-
-    URL.revokeObjectURL(url);
-
-    toast.success(
-      "CSV exported successfully."
-    );
-  };
+      ];
+    });
+  }, [filteredAttendance]);
 
   return (
     <DashboardLayout>
-
       <div className="space-y-6">
-
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-
           <h1 className="text-3xl font-bold">
-            Attendance History
+            {isEmployee ? "My Attendance History" : "Attendance History"}
           </h1>
 
-          <button
-            onClick={exportCSV}
-            className="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg"
-          >
-            Export CSV
-          </button>
-
+          <ExportDropdown
+            title={isEmployee ? "My Attendance History" : "Attendance History"}
+            filename={`attendance-history-${new Date().toISOString().split("T")[0]}`}
+            headers={exportHeaders}
+            rows={exportRows}
+          />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

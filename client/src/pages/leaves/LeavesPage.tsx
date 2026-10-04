@@ -6,6 +6,8 @@ import DashboardLayout from "../../layouts/DashboardLayout";
 
 import LeaveTable from "../../components/leaves/LeaveTable";
 import LeaveStats from "../../components/leaves/LeaveStats";
+import ExportDropdown from "../../components/common/ExportDropdown";
+import { useAuthStore } from "../../stores/auth.store";
 
 import {
   getLeaves,
@@ -16,6 +18,8 @@ import type { Leave } from "../../types/leave";
 
 function LeavesPage() {
   const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
+  const isEmployee = user?.role === "EMPLOYEE";
 
   const [leaves, setLeaves] = useState<Leave[]>([]);
   const [loading, setLoading] = useState(true);
@@ -68,6 +72,10 @@ function LeavesPage() {
 
   const filteredLeaves = useMemo(() => {
     return (leaves ?? []).filter((leave) => {
+      if (isEmployee && leave.employee?.user?.id !== user?.id) {
+        return false;
+      }
+
       const employeeName =
         leave.employee?.user?.fullName ?? "";
 
@@ -101,7 +109,31 @@ function LeavesPage() {
     search,
     statusFilter,
     typeFilter,
+    isEmployee,
+    user?.id,
   ]);
+
+  const exportHeaders = [
+    "Employee Name",
+    "Employee Code",
+    "Leave Type",
+    "Start Date",
+    "End Date",
+    "Reason",
+    "Status",
+  ];
+
+  const exportRows = useMemo(() => {
+    return filteredLeaves.map((leave) => [
+      leave.employee?.user?.fullName || "Unknown",
+      leave.employee?.employeeCode || "-",
+      leave.leaveType,
+      new Date(leave.startDate).toLocaleDateString(),
+      new Date(leave.endDate).toLocaleDateString(),
+      leave.reason,
+      leave.status,
+    ]);
+  }, [filteredLeaves]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -123,27 +155,39 @@ function LeavesPage() {
 
   return (
     <DashboardLayout>
-
       <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+              {isEmployee ? "My Leaves" : "Leave Management"}
+            </h1>
+            <p className="text-slate-600 mt-1 text-sm">
+              {isEmployee
+                ? "View and manage your leave requests and balances."
+                : "Manage employee leave applications and approval statuses."}
+            </p>
+          </div>
 
-        <div className="flex justify-between items-center">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <ExportDropdown
+              title={isEmployee ? "My Leave Records" : "Company Leave Records"}
+              filename={`leaves-${new Date().toISOString().split("T")[0]}`}
+              headers={exportHeaders}
+              rows={exportRows}
+            />
 
-          <h1 className="text-3xl font-bold">
-            Leave Management
-          </h1>
-
-          <button
-            onClick={() =>
-              navigate("/leaves/add")
-            }
-            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg"
-          >
-            + Apply Leave
-          </button>
-
+            <button
+              onClick={() =>
+                navigate("/leaves/add")
+              }
+              className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-medium text-xs shadow-2xs transition cursor-pointer"
+            >
+              + Apply Leave
+            </button>
+          </div>
         </div>
 
-        <LeaveStats leaves={leaves} />
+        <LeaveStats leaves={filteredLeaves} />
 
         <input
           type="text"

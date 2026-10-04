@@ -31,9 +31,10 @@ export class AuthController {
     return this.authService.login(loginDto);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Get('me')
-  me(@Req() req: any) {
-    return req.user;
+  me(@GetUser() user: AuthenticatedUser) {
+    return this.authService.getProfile(user.id || user.userId);
   }
   @Roles(UserRole.SUPER_ADMIN)
   @UseGuards(JwtAuthGuard)

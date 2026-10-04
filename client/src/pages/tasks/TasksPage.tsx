@@ -7,6 +7,7 @@ import DashboardLayout from "../../layouts/DashboardLayout";
 import PageContainer from "../../components/layout/PageContainer";
 import TaskTable from "../../components/tasks/TaskTable";
 import TaskStats from "../../components/tasks/TaskStats";
+import ExportDropdown from "../../components/common/ExportDropdown";
 
 import { getTasks, deleteTask } from "../../services/task.service";
 import { usePermission } from "../../hooks/usePermission";
@@ -95,6 +96,19 @@ function TasksPage() {
               </div>
 
               <div className="flex items-center gap-3 w-full md:w-auto">
+                <ExportDropdown
+                  title="Tasks Register"
+                  filename={`tasks-${new Date().toISOString().split("T")[0]}`}
+                  headers={["Title", "Project", "Status", "Priority", "Due Date"]}
+                  rows={filteredTasks.map((t) => [
+                    t.title,
+                    t.project?.name || "-",
+                    t.status,
+                    t.priority,
+                    t.dueDate ? new Date(t.dueDate).toLocaleDateString() : "-",
+                  ])}
+                />
+
                 <button
                   onClick={refresh}
                   disabled={refreshing}

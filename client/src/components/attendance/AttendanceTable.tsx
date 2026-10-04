@@ -37,6 +37,47 @@ function AttendanceTable({
     }
   };
 
+  const getWorkingHoursDisplay = (
+    checkIn?: string | Date | null,
+    checkOut?: string | Date | null,
+    workingHours?: number | null,
+  ) => {
+    if (!checkIn) return <span className="text-slate-400">-</span>;
+    const start = new Date(checkIn).getTime();
+    if (isNaN(start)) return <span className="text-slate-400">-</span>;
+
+    if (!checkOut) {
+      const elapsedMs = Math.max(0, Date.now() - start);
+      const hours = Math.floor(elapsedMs / (1000 * 60 * 60));
+      const mins = Math.floor((elapsedMs % (1000 * 60 * 60)) / (1000 * 60));
+      return (
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+          <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+          {hours}h {mins}m (In Progress)
+        </span>
+      );
+    }
+
+    const end = new Date(checkOut).getTime();
+    if (isNaN(end) || end < start) {
+      if (workingHours != null) {
+        return <span className="text-slate-700 font-medium">{workingHours} hrs</span>;
+      }
+      return <span className="text-slate-400">-</span>;
+    }
+
+    const diffMs = end - start;
+    const hours = Math.floor(diffMs / (1000 * 60 * 60));
+    const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+    const totalDec = (diffMs / (1000 * 60 * 60)).toFixed(1);
+
+    return (
+      <span className="font-semibold text-slate-800">
+        {hours}h {mins}m <span className="text-xs font-normal text-slate-500">({totalDec} hrs)</span>
+      </span>
+    );
+  };
+
   return (
     <div className="bg-white rounded-xl shadow overflow-x-auto border border-slate-200">
       <table className="min-w-full">
@@ -121,7 +162,7 @@ function AttendanceTable({
                   </td>
 
                   <td className="px-6 py-4 text-slate-600">
-                    {item.workingHours != null ? `${item.workingHours} hrs` : "-"}
+                    {getWorkingHoursDisplay(item.checkIn, item.checkOut, item.workingHours)}
                   </td>
 
                   <td className="px-6 py-4">

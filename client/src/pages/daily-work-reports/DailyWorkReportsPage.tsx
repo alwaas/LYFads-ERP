@@ -6,6 +6,8 @@ import DashboardLayout from "../../layouts/DashboardLayout";
 
 import DailyWorkReportTable from "../../components/daily-work-reports/DailyWorkReportTable";
 import DailyWorkReportStats from "../../components/daily-work-reports/DailyWorkReportStats";
+import ExportDropdown from "../../components/common/ExportDropdown";
+import { useAuthStore } from "../../stores/auth.store";
 
 import {
   getDailyWorkReports,
@@ -16,6 +18,8 @@ import type { DailyWorkReport } from "../../types/daily-work-report";
 
 function DailyWorkReportsPage() {
   const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
+  const isEmployee = user?.role === "EMPLOYEE";
 
   const [reports, setReports] = useState<
     DailyWorkReport[]
@@ -87,6 +91,10 @@ function DailyWorkReportsPage() {
     useMemo(() => {
       return reports.filter(
         (report) => {
+          if (isEmployee && report.employee?.user?.id !== user?.id) {
+            return false;
+          }
+
           const matchesSearch =
             report.employee.user.fullName
               .toLowerCase()
@@ -113,7 +121,31 @@ function DailyWorkReportsPage() {
       reports,
       search,
       status,
+      isEmployee,
+      user?.id,
     ]);
+
+  const exportHeaders = [
+    "Employee Name",
+    "Employee Code",
+    "Date",
+    "Today's Work",
+    "Tomorrow's Plan",
+    "Hours Worked",
+    "Status",
+  ];
+
+  const exportRows = useMemo(() => {
+    return filteredReports.map((r) => [
+      r.employee?.user?.fullName || "Unknown",
+      r.employee?.employeeCode || "-",
+      new Date(r.reportDate).toLocaleDateString(),
+      r.todayWork,
+      r.tomorrowPlan || "-",
+      r.hoursWorked != null ? `${r.hoursWorked} hrs` : "-",
+      r.status,
+    ]);
+  }, [filteredReports]);
 
   const totalPages = Math.ceil(
     filteredReports.length / rowsPerPage
@@ -128,28 +160,41 @@ function DailyWorkReportsPage() {
   return (
     <DashboardLayout>
       <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+              {isEmployee ? "My Daily Work Reports" : "Daily Work Reports"}
+            </h1>
+            <p className="text-slate-600 mt-1 text-sm">
+              {isEmployee
+                ? "Track and manage your daily submissions and work progress."
+                : "Monitor and review daily work activities across all employees."}
+            </p>
+          </div>
 
-        <div className="flex justify-between items-center">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <ExportDropdown
+              title={isEmployee ? "My Daily Work Reports" : "Company Daily Work Reports"}
+              filename={`daily-work-reports-${new Date().toISOString().split("T")[0]}`}
+              headers={exportHeaders}
+              rows={exportRows}
+            />
 
-          <h1 className="text-3xl font-bold">
-            Daily Work Reports
-          </h1>
-
-          <button
-            onClick={() =>
-              navigate(
-                "/daily-work-reports/add"
-              )
-            }
-            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg"
-          >
-            + Add Report
-          </button>
-
+            <button
+              onClick={() =>
+                navigate(
+                  "/daily-work-reports/add"
+                )
+              }
+              className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-xs font-semibold shadow-2xs transition cursor-pointer"
+            >
+              + Add Report
+            </button>
+          </div>
         </div>
 
         <DailyWorkReportStats
-          reports={reports}
+          reports={filteredReports}
         />
 
         <div className="grid md:grid-cols-2 gap-4">

@@ -5,7 +5,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 
-import { Prisma, WorkStatus } from '@prisma/client';
+import { Prisma, UserRole, WorkStatus } from '@prisma/client';
 
 import { PrismaService } from '../../database';
 
@@ -17,6 +17,7 @@ import { PaginationDto } from '../../common/dto/pagination.dto';
 import { SearchDto } from '../../common/dto/search.dto';
 
 import { ActivityLogsService } from '../activity-logs/activity-logs.service';
+import type { AuthenticatedUser } from '../../common/types/auth-user.type';
 
 @Injectable()
 export class DailyWorkReportsService {
@@ -25,7 +26,23 @@ export class DailyWorkReportsService {
     private readonly activityLogsService: ActivityLogsService,
   ) {}
 
-  async create(dto: CreateDailyWorkReportDto, userTenantId: string) {
+  async create(
+    dto: CreateDailyWorkReportDto,
+    userTenantId: string,
+    user?: AuthenticatedUser,
+  ) {
+    // If caller is EMPLOYEE, force their own employeeId
+    if (user && user.role === UserRole.EMPLOYEE) {
+      const callerUserId = user.id || user.userId;
+      const emp = await this.prisma.employee.findUnique({
+        where: { userId: callerUserId },
+      });
+      if (!emp) {
+        throw new NotFoundException('Employee profile not found.');
+      }
+      dto.employeeId = emp.id;
+    }
+
     const employee = await this.prisma.employee.findUnique({
       where: {
         id: dto.employeeId,
@@ -107,6 +124,7 @@ export class DailyWorkReportsService {
     id: string,
     dto: UpdateDailyWorkReportDto,
     userTenantId: string,
+    user?: AuthenticatedUser,
   ) {
     const existingReport = await this.prisma.dailyWorkReport.findUnique({
       where: {
@@ -128,6 +146,18 @@ export class DailyWorkReportsService {
     // Verify tenant ownership
     if (existingReport.tenantId !== userTenantId) {
       throw new ForbiddenException('Access denied to this daily work report');
+    }
+
+    // Role-based check: Employee can only update their own daily report
+    if (user && user.role === UserRole.EMPLOYEE) {
+      const callerUserId = user.id || user.userId;
+      const emp = await this.prisma.employee.findUnique({
+        where: { userId: callerUserId },
+        select: { id: true },
+      });
+      if (existingReport.employeeId !== emp?.id) {
+        throw new ForbiddenException('Access denied to this daily work report');
+      }
     }
 
     let reportDate: Date | undefined;
@@ -256,6 +286,7 @@ export class DailyWorkReportsService {
     id: string,
     dto: UpdateDailyWorkReportStatusDto,
     userTenantId: string,
+    _user?: AuthenticatedUser,
   ) {
     const report = await this.prisma.dailyWorkReport.findUnique({
       where: {
@@ -311,34 +342,47 @@ export class DailyWorkReportsService {
     pagination: PaginationDto,
     search: SearchDto,
     userTenantId: string,
+    user?: AuthenticatedUser,
   ) {
     const { skip, limit } = pagination;
 
-    const where: Prisma.DailyWorkReportWhereInput = search.search
-      ? {
-          tenantId: userTenantId,
-          OR: [
-            {
-              todayWork: {
-                contains: search.search,
-                mode: Prisma.QueryMode.insensitive,
+    let employeeFilter: string | undefined;
+
+    if (user && user.role === UserRole.EMPLOYEE) {
+      const callerUserId = user.id || user.userId;
+      const employee = await this.prisma.employee.findUnique({
+        where: { userId: callerUserId },
+        select: { id: true },
+      });
+      employeeFilter = employee?.id ?? 'none';
+    }
+
+    const where: Prisma.DailyWorkReportWhereInput = {
+      tenantId: userTenantId,
+      ...(employeeFilter ? { employeeId: employeeFilter } : {}),
+      ...(search.search
+        ? {
+            OR: [
+              {
+                todayWork: {
+                  contains: search.search,
+                  mode: Prisma.QueryMode.insensitive,
+                },
               },
-            },
-            {
-              employee: {
-                user: {
-                  fullName: {
-                    contains: search.search,
-                    mode: Prisma.QueryMode.insensitive,
+              {
+                employee: {
+                  user: {
+                    fullName: {
+                      contains: search.search,
+                      mode: Prisma.QueryMode.insensitive,
+                    },
                   },
                 },
               },
-            },
-          ],
-        }
-      : {
-          tenantId: userTenantId,
-        };
+            ],
+          }
+        : {}),
+    };
 
     const [data, total] = await this.prisma.$transaction([
       this.prisma.dailyWorkReport.findMany({
@@ -372,7 +416,11 @@ export class DailyWorkReportsService {
     };
   }
 
-  async findOne(id: string, userTenantId: string) {
+  async findOne(
+    id: string,
+    userTenantId: string,
+    user?: AuthenticatedUser,
+  ) {
     const report = await this.prisma.dailyWorkReport.findUnique({
       where: {
         id,
@@ -397,11 +445,27 @@ export class DailyWorkReportsService {
       throw new ForbiddenException('Access denied to this daily work report');
     }
 
+    // Role-based check: Employee can only view their own daily report
+    if (user && user.role === UserRole.EMPLOYEE) {
+      const callerUserId = user.id || user.userId;
+      const emp = await this.prisma.employee.findUnique({
+        where: { userId: callerUserId },
+        select: { id: true },
+      });
+      if (report.employeeId !== emp?.id) {
+        throw new ForbiddenException('Access denied to this daily work report');
+      }
+    }
+
     return report;
   }
 
-  async remove(id: string, userTenantId: string) {
-    const report = await this.findOne(id, userTenantId);
+  async remove(
+    id: string,
+    userTenantId: string,
+    user?: AuthenticatedUser,
+  ) {
+    const report = await this.findOne(id, userTenantId, user);
 
     await this.prisma.dailyWorkReport.delete({
       where: {
@@ -423,3 +487,4 @@ export class DailyWorkReportsService {
     };
   }
 }
+

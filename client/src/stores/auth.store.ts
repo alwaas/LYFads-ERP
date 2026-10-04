@@ -1,10 +1,15 @@
 import { create } from "zustand";
 
-type User = {
+export type User = {
   id: string;
   fullName: string;
   email: string;
   role: string;
+  tenantId?: string;
+  department?: string | null;
+  designation?: string | null;
+  employeeCode?: string | null;
+  employeeId?: string | null;
 };
 
 type AuthState = {
@@ -13,6 +18,7 @@ type AuthState = {
   isAuthenticated: boolean;
 
   login: (token: string, user: User) => void;
+  updateUser: (user: Partial<User>) => void;
   logout: () => void;
 };
 
@@ -31,6 +37,15 @@ export const useAuthStore = create<AuthState>((set) => ({
       accessToken: token,
       user,
       isAuthenticated: true,
+    });
+  },
+
+  updateUser: (partialUser) => {
+    set((state) => {
+      if (!state.user) return state;
+      const updated = { ...state.user, ...partialUser };
+      localStorage.setItem("user", JSON.stringify(updated));
+      return { user: updated };
     });
   },
 

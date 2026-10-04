@@ -358,4 +358,10 @@ export class AttachmentsService {
 
     return updated;
   }
+
+  async findAnyById(id: string) {
+    return this.prisma.attachment.findUnique({
+      where: { id },
+    });
+  }
 }

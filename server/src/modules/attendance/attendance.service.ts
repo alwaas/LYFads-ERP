@@ -8,13 +8,47 @@ import {
 import { PrismaService } from '../../database';
 import { CreateAttendanceDto } from './dto/create-attendance.dto';
 import { AttendanceHistoryDto } from './dto/attendance-history.dto';
-import { Prisma } from '@prisma/client';
+import { Prisma, UserRole } from '@prisma/client';
+import type { AuthenticatedUser } from '../../common/types/auth-user.type';
+
+function attachWorkingHours<T extends { checkIn: Date | null; checkOut: Date | null }>(record: T) {
+  const checkInTime = record.checkIn ? new Date(record.checkIn).getTime() : null;
+  const checkOutTime = record.checkOut ? new Date(record.checkOut).getTime() : null;
+  let workingHours: number | null = null;
+  let workingHoursFormatted = '-';
+
+  if (checkInTime && checkOutTime && checkOutTime >= checkInTime) {
+    const diffMs = checkOutTime - checkInTime;
+    const hours = Math.floor(diffMs / (1000 * 60 * 60));
+    const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+    const totalDecimal = +(diffMs / (1000 * 60 * 60)).toFixed(1);
+    workingHours = totalDecimal;
+    workingHoursFormatted = `${hours}h ${mins}m (${totalDecimal} hrs)`;
+  } else if (checkInTime && !checkOutTime) {
+    const elapsedMs = Math.max(0, Date.now() - checkInTime);
+    const hours = Math.floor(elapsedMs / (1000 * 60 * 60));
+    const mins = Math.floor((elapsedMs % (1000 * 60 * 60)) / (1000 * 60));
+    const totalDecimal = +(elapsedMs / (1000 * 60 * 60)).toFixed(1);
+    workingHours = totalDecimal;
+    workingHoursFormatted = `${hours}h ${mins}m (In Progress)`;
+  }
+
+  return {
+    ...record,
+    workingHours,
+    workingHoursFormatted,
+  };
+}
 
 @Injectable()
 export class AttendanceService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async checkIn(dto: CreateAttendanceDto, userTenantId: string) {
+  async checkIn(
+    dto: CreateAttendanceDto,
+    userTenantId: string,
+    user?: AuthenticatedUser,
+  ) {
     const employee = await this.prisma.employee.findUnique({
       where: {
         id: dto.employeeId,
@@ -28,6 +62,14 @@ export class AttendanceService {
     // Verify employee belongs to the same tenant
     if (employee.tenantId !== userTenantId) {
       throw new ForbiddenException('Access denied to this employee');
+    }
+
+    // Role-based check: Employee can only check in for themselves
+    if (user && user.role === UserRole.EMPLOYEE) {
+      const callerUserId = user.id || user.userId;
+      if (employee.userId !== callerUserId) {
+        throw new ForbiddenException('Employees can only check in for themselves.');
+      }
     }
 
     const today = new Date();
@@ -47,7 +89,7 @@ export class AttendanceService {
       throw new ConflictException('Already checked in today.');
     }
 
-    return this.prisma.attendance.create({
+    const created = await this.prisma.attendance.create({
       data: {
         employeeId: dto.employeeId,
         date: new Date(),
@@ -68,9 +110,15 @@ export class AttendanceService {
         },
       },
     });
+
+    return attachWorkingHours(created);
   }
 
-  async checkOut(employeeId: string, userTenantId: string) {
+  async checkOut(
+    employeeId: string,
+    userTenantId: string,
+    user?: AuthenticatedUser,
+  ) {
     const employee = await this.prisma.employee.findUnique({
       where: {
         id: employeeId,
@@ -84,6 +132,14 @@ export class AttendanceService {
     // Verify employee belongs to the same tenant
     if (employee.tenantId !== userTenantId) {
       throw new ForbiddenException('Access denied to this employee');
+    }
+
+    // Role-based check: Employee can only check out for themselves
+    if (user && user.role === UserRole.EMPLOYEE) {
+      const callerUserId = user.id || user.userId;
+      if (employee.userId !== callerUserId) {
+        throw new ForbiddenException('Employees can only check out for themselves.');
+      }
     }
 
     const today = new Date();
@@ -128,19 +184,31 @@ export class AttendanceService {
       },
     });
 
-    return attendanceRecord;
+    return attachWorkingHours(attendanceRecord);
   }
 
-  async todayAttendance(userTenantId: string) {
+  async todayAttendance(userTenantId: string, user?: AuthenticatedUser) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    return this.prisma.attendance.findMany({
+    let employeeFilter: string | undefined;
+
+    if (user && user.role === UserRole.EMPLOYEE) {
+      const callerUserId = user.id || user.userId;
+      const employee = await this.prisma.employee.findUnique({
+        where: { userId: callerUserId },
+        select: { id: true },
+      });
+      employeeFilter = employee?.id ?? 'none';
+    }
+
+    const records = await this.prisma.attendance.findMany({
       where: {
         tenantId: userTenantId,
         date: {
           gte: today,
         },
+        ...(employeeFilter ? { employeeId: employeeFilter } : {}),
       },
       include: {
         employee: {
@@ -159,26 +227,44 @@ export class AttendanceService {
         checkIn: 'asc',
       },
     });
+
+    return records.map(attachWorkingHours);
   }
 
-  async attendanceHistory(query: AttendanceHistoryDto, userTenantId: string) {
+  async attendanceHistory(
+    query: AttendanceHistoryDto,
+    userTenantId: string,
+    user?: AuthenticatedUser,
+  ) {
     const { skip, limit } = query;
 
-    const where: Prisma.AttendanceWhereInput = query.search
-      ? {
-          tenantId: userTenantId,
-          employee: {
-            user: {
-              fullName: {
-                contains: query.search,
-                mode: Prisma.QueryMode.insensitive,
+    let employeeFilter: string | undefined;
+
+    if (user && user.role === UserRole.EMPLOYEE) {
+      const callerUserId = user.id || user.userId;
+      const employee = await this.prisma.employee.findUnique({
+        where: { userId: callerUserId },
+        select: { id: true },
+      });
+      employeeFilter = employee?.id ?? 'none';
+    }
+
+    const where: Prisma.AttendanceWhereInput = {
+      tenantId: userTenantId,
+      ...(employeeFilter ? { employeeId: employeeFilter } : {}),
+      ...(query.search
+        ? {
+            employee: {
+              user: {
+                fullName: {
+                  contains: query.search,
+                  mode: Prisma.QueryMode.insensitive,
+                },
               },
             },
-          },
-        }
-      : {
-          tenantId: userTenantId,
-        };
+          }
+        : {}),
+    };
 
     const [data, total] = await this.prisma.$transaction([
       this.prisma.attendance.findMany({
@@ -212,7 +298,8 @@ export class AttendanceService {
       page: query.page,
       limit: query.limit,
       totalPages: Math.ceil(total / query.limit),
-      data,
+      data: data.map(attachWorkingHours),
     };
   }
 }
+

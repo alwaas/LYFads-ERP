@@ -35,7 +35,7 @@ export class LeavesController {
   )
   @Post()
   create(@Body() dto: CreateLeaveDto, @GetUser() user: AuthenticatedUser) {
-    return this.leavesService.create(dto, user.tenantId);
+    return this.leavesService.create(dto, user.tenantId, user);
   }
 
   @Roles(
@@ -50,7 +50,7 @@ export class LeavesController {
     @Query() search: SearchDto,
     @GetUser() user: AuthenticatedUser,
   ) {
-    return this.leavesService.findAll(pagination, search, user.tenantId);
+    return this.leavesService.findAll(pagination, search, user.tenantId, user);
   }
 
   @Roles(
@@ -61,7 +61,7 @@ export class LeavesController {
   )
   @Get(':id')
   findOne(@Param('id') id: string, @GetUser() user: AuthenticatedUser) {
-    return this.leavesService.findOne(id, user.tenantId);
+    return this.leavesService.findOne(id, user.tenantId, user);
   }
 
   @Roles(
@@ -76,7 +76,7 @@ export class LeavesController {
     @Body() dto: UpdateLeaveDto,
     @GetUser() user: AuthenticatedUser,
   ) {
-    return this.leavesService.update(id, dto, user.tenantId);
+    return this.leavesService.update(id, dto, user.tenantId, user);
   }
 
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MANAGER)
@@ -86,6 +86,6 @@ export class LeavesController {
     @Body() dto: UpdateLeaveStatusDto,
     @GetUser() user: AuthenticatedUser,
   ) {
-    return this.leavesService.updateStatus(id, dto, user.tenantId);
+    return this.leavesService.updateStatus(id, dto, user.tenantId, user);
   }
 }

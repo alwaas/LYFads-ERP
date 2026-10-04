@@ -4,6 +4,7 @@ import { FileText, Plus, Search, RefreshCw, Edit, Trash2, Eye } from "lucide-rea
 import toast from "react-hot-toast";
 
 import PageLoader from "../../components/common/PageLoader";
+import ExportDropdown from "../../components/common/ExportDropdown";
 import { invoiceService } from "../../services/invoice.service";
 import type { Invoice, InvoiceStatus } from "../../types/invoice";
 
@@ -49,6 +50,26 @@ const InvoicesPage = () => {
     return matchesSearch && matchesStatus;
   });
 
+  const exportHeaders = [
+    "Invoice #",
+    "Client",
+    "Issue Date",
+    "Due Date",
+    "Total (INR)",
+    "Balance (INR)",
+    "Status",
+  ];
+
+  const exportRows = filteredInvoices.map((i) => [
+    i.invoiceNumber,
+    i.client?.companyName || "-",
+    new Date(i.issueDate).toLocaleDateString(),
+    new Date(i.dueDate).toLocaleDateString(),
+    i.total,
+    i.balanceAmount,
+    i.status,
+  ]);
+
   const handleDelete = (id: string) => {
     if (window.confirm("Are you sure you want to delete this invoice?")) {
       deleteMutation.mutate(id);
@@ -88,6 +109,13 @@ const InvoicesPage = () => {
         </div>
 
         <div className="flex items-center gap-3">
+          <ExportDropdown
+            title="Invoices Register"
+            filename={`invoices-${new Date().toISOString().split("T")[0]}`}
+            headers={exportHeaders}
+            rows={exportRows}
+          />
+
           <button
             onClick={handleRefresh}
             className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition"

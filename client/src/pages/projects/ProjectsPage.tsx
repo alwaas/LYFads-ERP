@@ -7,6 +7,7 @@ import DashboardLayout from "../../layouts/DashboardLayout";
 import PageContainer from "../../components/layout/PageContainer";
 import ProjectTable from "../../components/projects/ProjectTable";
 import ProjectStats from "../../components/projects/ProjectStats";
+import ExportDropdown from "../../components/common/ExportDropdown";
 
 import { getProjects, deleteProject } from "../../services/project.service";
 import { usePermission } from "../../hooks/usePermission";
@@ -91,6 +92,20 @@ function ProjectsPage() {
               </div>
 
               <div className="flex items-center gap-3 w-full md:w-auto">
+                <ExportDropdown
+                  title="Projects Register"
+                  filename={`projects-${new Date().toISOString().split("T")[0]}`}
+                  headers={["Project Name", "Client", "Status", "Start Date", "End Date", "Budget"]}
+                  rows={filteredProjects.map((p) => [
+                    p.name,
+                    p.client?.companyName || "-",
+                    p.status,
+                    p.startDate ? new Date(p.startDate).toLocaleDateString() : "-",
+                    p.endDate ? new Date(p.endDate).toLocaleDateString() : "-",
+                    p.budget || "-",
+                  ])}
+                />
+
                 <button
                   onClick={refresh}
                   disabled={refreshing}
