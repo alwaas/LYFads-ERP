@@ -74,7 +74,7 @@ function ReportsPage() {
     }
   };
 
-  const filteredProjects = (profitabilityReport?.projects || []).filter((p: any) => {
+  const filteredProjects = (profitabilityReport?.projects || []).filter((p) => {
     if (profitFilter === "ALL") return true;
     return p.health === profitFilter;
   });
@@ -131,7 +131,7 @@ function ReportsPage() {
                     "Margin %",
                     "Health",
                   ]}
-                  rows={(profitabilityReport?.projects || []).map((p: any) => [
+                  rows={(profitabilityReport?.projects || []).map((p) => [
                     p.code,
                     p.name,
                     p.clientName,
@@ -462,7 +462,7 @@ function ReportsPage() {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
-                      {biReport.monthlyTrends.map((t: any, idx: number) => (
+                      {biReport.monthlyTrends.map((t, idx) => (
                         <div key={idx} className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
                           <p className="text-xs font-bold text-slate-500 uppercase">{t.month}</p>
                           <div className="space-y-1.5 text-xs">

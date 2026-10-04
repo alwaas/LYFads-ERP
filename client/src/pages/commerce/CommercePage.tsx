@@ -202,7 +202,7 @@ function CommercePage() {
 
   const reorder = (order: CommerceOrder) => {
     const newCartItems: { product: CommerceProduct; quantity: number }[] = [];
-    order.items.forEach((item: any) => {
+    order.items.forEach((item) => {
       const matchedProd = catalog.find((p) => p.id === item.productId);
       if (matchedProd) {
         newCartItems.push({ product: matchedProd, quantity: item.quantity });
@@ -554,7 +554,7 @@ function CommercePage() {
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
-                            {ord.items.map((item: any) => (
+                            {ord.items.map((item) => (
                               <tr key={item.id} className="text-slate-700">
                                 <td className="py-2 px-3 font-medium">{item.productName}</td>
                                 <td className="py-2 px-3 text-center">{item.quantity}</td>
@@ -640,7 +640,7 @@ function CommercePage() {
                           </td>
                         </tr>
                       ) : (
-                        analytics.topSellingProducts.map((p: any, idx: number) => (
+                        analytics.topSellingProducts.map((p, idx) => (
                           <tr key={idx} className="hover:bg-slate-50/50">
                             <td className="py-3 px-4 font-semibold text-slate-900">{p.name}</td>
                             <td className="py-3 px-4 font-mono text-xs text-slate-500">{p.sku}</td>
