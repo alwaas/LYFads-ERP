@@ -50,6 +50,26 @@ export class CrmController {
     UserRole.MANAGER,
     UserRole.EMPLOYEE,
   )
+  @Get('pipeline')
+  getPipeline(@CurrentUser() user: AuthenticatedUser) {
+    return this.crmService.getPipeline(user.tenantId);
+  }
+
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MANAGER)
+  @Post('leads/:id/convert')
+  convert(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.crmService.convertLeadToClient(id, user.tenantId, user.id);
+  }
+
+  @Roles(
+    UserRole.SUPER_ADMIN,
+    UserRole.ADMIN,
+    UserRole.MANAGER,
+    UserRole.EMPLOYEE,
+  )
   @Get('leads/:id')
   findOne(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.crmService.findOne(id, user.tenantId);

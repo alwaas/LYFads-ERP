@@ -766,4 +766,280 @@ export class SalesOrdersService {
 
     return `${prefix}${String(nextNumber).padStart(6, '0')}`;
   }
+
+  async getCommerceCatalog(tenantId: string) {
+    const products = await this.prisma.product.findMany({
+      where: {
+        tenantId,
+        status: 'ACTIVE',
+      },
+      include: {
+        inventory: true,
+      },
+      orderBy: { name: 'asc' },
+    });
+
+    return products.map((p) => ({
+      id: p.id,
+      name: p.name,
+      sku: p.sku,
+      category: p.category || 'General',
+      description: p.description,
+      unit: p.unit || 'unit',
+      sellingPrice: Number(p.sellingPrice || 0),
+      taxRate: Number(p.taxRate || 0),
+      quantityOnHand: Number(p.inventory?.quantity || 0),
+      inStock: Number(p.inventory?.quantity || 0) > 0,
+      isLowStock:
+        Number(p.inventory?.quantity || 0) > 0 &&
+        Number(p.inventory?.quantity || 0) <= Number(p.reorderLevel || 10),
+    }));
+  }
+
+  async createCommerceOrder(
+    dto: {
+      customerName: string;
+      customerEmail: string;
+      customerPhone?: string;
+      shippingAddress: string;
+      paymentMethod?: string;
+      notes?: string;
+      items: { productId: string; quantity: number }[];
+    },
+    tenantId: string,
+    userId?: string,
+  ) {
+    if (!dto.items || dto.items.length === 0) {
+      throw new BadRequestException('Commerce order must contain at least one item.');
+    }
+
+    let client = await this.prisma.client.findFirst({
+      where: {
+        tenantId,
+        OR: [
+          { email: dto.customerEmail },
+          { companyName: dto.customerName },
+        ],
+      },
+    });
+
+    if (!client) {
+      const anyClient = await this.prisma.client.findFirst({
+        where: { tenantId },
+      });
+      if (anyClient) {
+        client = anyClient;
+      } else {
+        client = await this.prisma.client.create({
+          data: {
+            companyName: dto.customerName,
+            contactPerson: dto.customerName,
+            email: dto.customerEmail,
+            phone: dto.customerPhone || 'N/A',
+            address: dto.shippingAddress,
+            tenantId,
+          },
+        });
+      }
+    }
+
+    const productIds = dto.items.map((i) => i.productId);
+    const products = await this.prisma.product.findMany({
+      where: {
+        id: { in: productIds },
+        tenantId,
+        status: 'ACTIVE',
+      },
+      include: { inventory: true },
+    });
+
+    const productMap = new Map(products.map((p) => [p.id, p]));
+
+    const orderItems = dto.items.map((item) => {
+      const prod = productMap.get(item.productId);
+      if (!prod) {
+        throw new BadRequestException('Product ' + item.productId + ' not found or inactive.');
+      }
+      const unitPrice = Number(prod.sellingPrice || 0);
+      const taxRate = Number(prod.taxRate || 0);
+      return {
+        productId: prod.id,
+        description: prod.name,
+        quantity: item.quantity,
+        unit: prod.unit || 'unit',
+        unitPrice,
+        taxRate,
+        discount: 0,
+      };
+    });
+
+    const orderNumber = await this.generateOrderNumber(tenantId);
+    const financials = this.calculateFinancials(orderItems);
+
+    const notesSummary = [
+      '[Digital Storefront Order]',
+      'Customer: ' + dto.customerName + ' (' + dto.customerEmail + (dto.customerPhone ? ' | ' + dto.customerPhone : '') + ')',
+      'Shipping Address: ' + dto.shippingAddress,
+      dto.paymentMethod ? 'Payment Method: ' + dto.paymentMethod : '',
+      dto.notes ? 'Customer Notes: ' + dto.notes : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const createdOrder = await this.prisma.salesOrder.create({
+      data: {
+        orderNumber,
+        orderDate: new Date(),
+        status: SalesOrderStatus.SUBMITTED,
+        subtotal: financials.subtotal,
+        taxAmount: financials.taxAmount,
+        discountAmount: financials.discountAmount,
+        totalAmount: financials.totalAmount,
+        notes: notesSummary,
+        tenantId,
+        clientId: client.id,
+        createdById: userId,
+        items: {
+          create: orderItems.map((item) => ({
+            productId: item.productId,
+            description: item.description,
+            quantity: new Prisma.Decimal(item.quantity),
+            unit: item.unit || null,
+            unitPrice: new Prisma.Decimal(item.unitPrice),
+            taxRate: item.taxRate != null ? new Prisma.Decimal(item.taxRate) : null,
+            discount: new Prisma.Decimal(0),
+            lineTotal: new Prisma.Decimal(
+              this.calculateLineTotal(item.quantity, item.unitPrice, item.taxRate, 0),
+            ),
+            fulfilledQuantity: new Prisma.Decimal(0),
+          })),
+        },
+      },
+      include: {
+        client: true,
+        items: {
+          include: {
+            product: true,
+          },
+        },
+      },
+    });
+
+    await this.activityLogs.create({
+      action: 'CREATE',
+      module: 'SALES_ORDERS',
+      description: 'Commerce order ' + orderNumber + ' placed by ' + dto.customerName + ' ($' + financials.totalAmount + ')',
+      userId,
+      tenantId,
+    });
+
+    return createdOrder;
+  }
+
+  async getCommerceOrders(tenantId: string) {
+    const orders = await this.prisma.salesOrder.findMany({
+      where: {
+        tenantId,
+      },
+      include: {
+        client: true,
+        items: {
+          include: {
+            product: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+
+    return orders.map((o) => {
+      const isCommerce = (o.notes || '').includes('[Digital Storefront Order]');
+      return {
+        id: o.id,
+        orderNumber: o.orderNumber,
+        orderDate: o.orderDate,
+        status: o.status,
+        subtotal: Number(o.subtotal),
+        taxAmount: Number(o.taxAmount),
+        totalAmount: Number(o.totalAmount),
+        clientName: o.client?.companyName || 'Online Customer',
+        clientEmail: o.client?.email || 'N/A',
+        notes: o.notes,
+        isCommerce,
+        itemCount: o.items.length,
+        items: o.items.map((i) => ({
+          id: i.id,
+          productId: i.productId,
+          productName: i.product?.name || i.description,
+          quantity: Number(i.quantity),
+          unitPrice: Number(i.unitPrice),
+          lineTotal: Number(i.lineTotal),
+          fulfilledQuantity: Number(i.fulfilledQuantity),
+        })),
+      };
+    });
+  }
+
+  async getCommerceAnalytics(tenantId: string) {
+    const orders = await this.prisma.salesOrder.findMany({
+      where: { tenantId },
+      include: {
+        items: {
+          include: { product: true },
+        },
+      },
+    });
+
+    let totalGmv = 0;
+    let completedOrders = 0;
+    let pendingFulfillment = 0;
+    const productSalesMap: Record<string, { name: string; sku: string; units: number; revenue: number }> = {};
+
+    orders.forEach((o) => {
+      const total = Number(o.totalAmount || 0);
+      totalGmv += total;
+      if (o.status === SalesOrderStatus.FULFILLED) {
+        completedOrders += 1;
+      } else if (
+        o.status === SalesOrderStatus.APPROVED ||
+        o.status === SalesOrderStatus.SUBMITTED ||
+        o.status === SalesOrderStatus.PARTIALLY_FULFILLED
+      ) {
+        pendingFulfillment += 1;
+      }
+
+      o.items.forEach((item) => {
+        const pId = item.productId;
+        const qty = Number(item.quantity || 0);
+        const rev = Number(item.lineTotal || 0);
+        if (!productSalesMap[pId]) {
+          productSalesMap[pId] = {
+            name: item.product?.name || item.description,
+            sku: item.product?.sku || 'N/A',
+            units: 0,
+            revenue: 0,
+          };
+        }
+        productSalesMap[pId].units += qty;
+        productSalesMap[pId].revenue += rev;
+      });
+    });
+
+    const topSellingProducts = Object.values(productSalesMap)
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 5);
+
+    const averageOrderValue = orders.length > 0 ? totalGmv / orders.length : 0;
+
+    return {
+      totalGmv,
+      totalOrders: orders.length,
+      completedOrders,
+      pendingFulfillment,
+      averageOrderValue,
+      fulfillmentRate: orders.length > 0 ? (completedOrders / orders.length) * 100 : 0,
+      topSellingProducts,
+    };
+  }
 }

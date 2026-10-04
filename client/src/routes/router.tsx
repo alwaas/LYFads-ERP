@@ -162,6 +162,22 @@ const NotificationsPage = lazy(
   () => import("../pages/notifications/NotificationsPage")
 );
 
+const TenantsPage = lazy(
+  () => import("../pages/tenants/TenantsPage")
+);
+
+const PayrollPage = lazy(
+  () => import("../pages/payroll/PayrollPage")
+);
+
+const ManufacturingPage = lazy(
+  () => import("../pages/manufacturing/ManufacturingPage")
+);
+
+const CommercePage = lazy(
+  () => import("../pages/commerce/CommercePage")
+);
+
 const ActivityLogsPage = lazy(
   () => import("../pages/activity-logs/ActivityLogsPage")
 );
@@ -1111,6 +1127,50 @@ const router = createBrowserRouter([
       <ProtectedRoute>
         <Suspense fallback={<PageLoader />}>
           <NotificationsPage />
+        </Suspense>
+      </ProtectedRoute>
+    ),
+  },
+
+  {
+    path: "/tenants",
+    element: (
+      <ProtectedRoute>
+        <Suspense fallback={<PageLoader />}>
+          <TenantsPage />
+        </Suspense>
+      </ProtectedRoute>
+    ),
+  },
+
+  {
+    path: "/payroll",
+    element: (
+      <ProtectedRoute>
+        <Suspense fallback={<PageLoader />}>
+          <PayrollPage />
+        </Suspense>
+      </ProtectedRoute>
+    ),
+  },
+
+  {
+    path: "/manufacturing",
+    element: (
+      <ProtectedRoute>
+        <Suspense fallback={<PageLoader />}>
+          <ManufacturingPage />
+        </Suspense>
+      </ProtectedRoute>
+    ),
+  },
+
+  {
+    path: "/commerce",
+    element: (
+      <ProtectedRoute>
+        <Suspense fallback={<PageLoader />}>
+          <CommercePage />
         </Suspense>
       </ProtectedRoute>
     ),

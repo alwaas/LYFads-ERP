@@ -12,4 +12,14 @@ export class ReportsController {
   dashboard(@GetUser() user: AuthenticatedUser) {
     return this.reportsService.dashboard(user.tenantId);
   }
+
+  @Get('profitability')
+  profitability(@GetUser() user: AuthenticatedUser) {
+    return this.reportsService.getProjectProfitability(user.tenantId);
+  }
+
+  @Get('executive-bi')
+  executiveBi(@GetUser() user: AuthenticatedUser) {
+    return this.reportsService.getExecutiveBiReport(user.tenantId);
+  }
 }

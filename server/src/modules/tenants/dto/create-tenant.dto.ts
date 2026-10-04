@@ -1,4 +1,5 @@
 import {
+  IsEmail,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -6,6 +7,7 @@ import {
   Matches,
   Max,
   Min,
+  MinLength,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 
@@ -21,6 +23,10 @@ export class CreateTenantDto {
       'Slug must contain only lowercase letters, numbers, and single hyphens',
   })
   slug: string;
+
+  @IsOptional()
+  @IsString()
+  companyType?: string; // STARTUP | VENDOR | CLIENT | ENTERPRISE
 
   @IsOptional()
   @Transform(({ value }) =>
@@ -43,4 +49,18 @@ export class CreateTenantDto {
   @Min(1)
   @Max(1073741824)
   maxStorage?: number;
+
+  // Initial Administrator Credentials
+  @IsOptional()
+  @IsString()
+  adminFullName?: string;
+
+  @IsOptional()
+  @IsEmail()
+  adminEmail?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(6)
+  adminPassword?: string;
 }

@@ -58,4 +58,45 @@ export const purchaseOrderService = {
     const response = await api.post(`/purchase-orders/${id}/receive`, items);
     return response.data.data;
   },
+
+  getRfqList: async (): Promise<any[]> => {
+    const response = await api.get("/purchase-orders/rfqs");
+    return response.data.data;
+  },
+
+  createRfq: async (dto: {
+    title: string;
+    deadlineDate: string;
+    items: { name: string; quantity: number; targetPrice?: number; description?: string }[];
+  }): Promise<any> => {
+    const response = await api.post("/purchase-orders/rfqs", dto);
+    return response.data.data;
+  },
+
+  addVendorBid: async (
+    rfqId: string,
+    dto: {
+      vendorId: string;
+      vendorName: string;
+      unitPrice: number;
+      totalPrice: number;
+      deliveryDays: number;
+      paymentTerms: string;
+      warrantyPeriod: string;
+      notes?: string;
+    }
+  ): Promise<any> => {
+    const response = await api.post(`/purchase-orders/rfqs/${rfqId}/bids`, dto);
+    return response.data.data;
+  },
+
+  awardRfq: async (rfqId: string, vendorId: string): Promise<any> => {
+    const response = await api.post(`/purchase-orders/rfqs/${rfqId}/award`, { vendorId });
+    return response.data.data;
+  },
+
+  getProcurementAnalytics: async (): Promise<any> => {
+    const response = await api.get("/purchase-orders/analytics");
+    return response.data.data;
+  },
 };

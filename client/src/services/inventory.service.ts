@@ -34,4 +34,19 @@ export const inventoryService = {
       note,
     });
   },
+
+  getAnalytics: async () => {
+    const response = await api.get("/inventory/analytics");
+    return response.data.data;
+  },
+
+  transferStock: async (data: {
+    productId: string;
+    quantity: number;
+    fromWarehouse: string;
+    toWarehouse: string;
+    batchNo?: string;
+  }): Promise<void> => {
+    await api.post("/inventory/transfer", data);
+  },
 };

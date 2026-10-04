@@ -52,6 +52,60 @@ export class PurchaseOrdersController {
     return this.purchaseOrdersService.findAll(pagination, search, user.tenantId);
   }
 
+  @Get('analytics')
+  getAnalytics(@CurrentUser() user: AuthenticatedUser) {
+    return this.purchaseOrdersService.getProcurementAnalytics(user.tenantId);
+  }
+
+  @Get('rfqs')
+  getRfqList(@CurrentUser() user: AuthenticatedUser) {
+    return this.purchaseOrdersService.getRfqList(user.tenantId);
+  }
+
+  @Post('rfqs')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MANAGER)
+  createRfq(
+    @Body()
+    body: {
+      title: string;
+      deadlineDate: string;
+      items: { name: string; quantity: number; targetPrice?: number; description?: string }[];
+    },
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.purchaseOrdersService.createRfq(user.tenantId, body, user.id);
+  }
+
+  @Post('rfqs/:id/bids')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MANAGER)
+  addBid(
+    @Param('id') id: string,
+    @Body()
+    body: {
+      vendorId: string;
+      vendorName: string;
+      unitPrice: number;
+      totalPrice: number;
+      deliveryDays: number;
+      paymentTerms: string;
+      warrantyPeriod: string;
+      notes?: string;
+    },
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.purchaseOrdersService.addVendorBid(user.tenantId, id, body, user.id);
+  }
+
+  @Post('rfqs/:id/award')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MANAGER)
+  awardRfq(
+    @Param('id') id: string,
+    @Body() body: { vendorId: string },
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.purchaseOrdersService.awardRfq(user.tenantId, id, body.vendorId, user.id);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.purchaseOrdersService.findOne(id, user.tenantId);

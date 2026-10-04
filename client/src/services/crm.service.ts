@@ -37,3 +37,13 @@ export const deleteLead = async (id: string) => {
 
   return data.data;
 };
+
+export const getPipeline = async () => {
+  const { data } = await api.get("/crm/pipeline");
+  return data.data;
+};
+
+export const convertLeadToClient = async (id: string) => {
+  const { data } = await api.post(`/crm/leads/${id}/convert`);
+  return data.data;
+};

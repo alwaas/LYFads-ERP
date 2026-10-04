@@ -3,6 +3,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import * as bcrypt from 'bcrypt';
+import { UserRole } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { ActivityLogsService } from '../activity-logs/activity-logs.service';
 import { CreateTenantDto } from './dto/create-tenant.dto';
@@ -24,24 +26,90 @@ export class TenantsService {
       throw new ConflictException('Tenant slug already exists');
     }
 
-    const tenant = await this.prisma.tenant.create({
-      data: {
-        name: dto.name,
-        slug: dto.slug,
-        maxUsers: dto.maxUsers ?? 10,
-        maxStorage: dto.maxStorage ?? 1024,
-      },
+    if (dto.adminEmail) {
+      const existingUser = await this.prisma.user.findUnique({
+        where: { email: dto.adminEmail },
+      });
+      if (existingUser) {
+        throw new ConflictException(
+          `User with email "${dto.adminEmail}" already exists`,
+        );
+      }
+    }
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const tenant = await tx.tenant.create({
+        data: {
+          name: dto.name,
+          slug: dto.slug,
+          maxUsers: dto.maxUsers ?? 15,
+          maxStorage: dto.maxStorage ?? 2048,
+        },
+      });
+
+      let adminUser: any = null;
+      if (dto.adminEmail && dto.adminPassword) {
+        const hashedPassword = await bcrypt.hash(dto.adminPassword, 10);
+        adminUser = await tx.user.create({
+          data: {
+            fullName: dto.adminFullName || `${dto.name} Administrator`,
+            email: dto.adminEmail,
+            password: hashedPassword,
+            role: UserRole.ADMIN,
+            tenantId: tenant.id,
+            isActive: true,
+          },
+        });
+
+        // Initialize Employee record for Tenant Administrator
+        const empCode = `EMP-${dto.slug.substring(0, 3).toUpperCase()}-001`;
+        await tx.employee.create({
+          data: {
+            employeeCode: empCode,
+            userId: adminUser.id,
+            tenantId: tenant.id,
+            department: 'Executive Administration',
+            designation: 'Managing Director / Admin',
+          },
+        });
+      }
+
+      // Initialize default tenant configuration
+      await tx.tenantConfig.upsert({
+        where: { tenantId: tenant.id },
+        create: {
+          tenantId: tenant.id,
+          config: {
+            companyName: tenant.name,
+            currency: 'INR',
+            fiscalYearStart: '04-01',
+          },
+        },
+        update: {},
+      });
+
+      return { tenant, adminUser };
     });
 
     await this.activityLogs.create({
       action: 'CREATE',
       module: 'TENANTS',
-      description: `Tenant "${tenant.name}" created`,
+      description: `Tenant "${result.tenant.name}" created with admin user "${dto.adminEmail || 'None'}"`,
       userId,
-      tenantId: tenant.id,
+      tenantId: result.tenant.id,
     });
 
-    return tenant;
+    return {
+      ...result.tenant,
+      adminUser: result.adminUser
+        ? {
+            id: result.adminUser.id,
+            email: result.adminUser.email,
+            fullName: result.adminUser.fullName,
+            role: result.adminUser.role,
+          }
+        : null,
+    };
   }
 
   async findAll() {
@@ -49,7 +117,13 @@ export class TenantsService {
       orderBy: { createdAt: 'desc' },
       include: {
         _count: {
-          select: { users: true },
+          select: {
+            users: true,
+            employees: true,
+            clients: true,
+            projects: true,
+            invoices: true,
+          },
         },
       },
     });
@@ -60,7 +134,25 @@ export class TenantsService {
       where: { id },
       include: {
         _count: {
-          select: { users: true },
+          select: {
+            users: true,
+            employees: true,
+            clients: true,
+            projects: true,
+            invoices: true,
+          },
+        },
+        users: {
+          where: { role: UserRole.ADMIN },
+          select: {
+            id: true,
+            email: true,
+            fullName: true,
+            role: true,
+            isActive: true,
+            createdAt: true,
+          },
+          take: 5,
         },
       },
     });

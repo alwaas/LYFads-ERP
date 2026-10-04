@@ -57,6 +57,7 @@ import { MetricsMiddleware } from './modules/health/metrics.middleware';
 import { SodModule } from './modules/sod/sod.module';
 import { RolesModule } from './modules/roles/roles.module';
 import { TenantConfigModule } from './modules/tenant-config/tenant-config.module';
+import { ManufacturingModule } from './modules/manufacturing/manufacturing.module';
 
 @Module({
   imports: [
@@ -107,6 +108,7 @@ import { TenantConfigModule } from './modules/tenant-config/tenant-config.module
     SodModule,
     RolesModule,
     TenantConfigModule,
+    ManufacturingModule,
   ],
   providers: [
     {

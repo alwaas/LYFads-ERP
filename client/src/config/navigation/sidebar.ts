@@ -26,6 +26,9 @@ import {
   Package,
   Warehouse,
   ShoppingBag,
+  Building2,
+  Banknote,
+  Factory,
 } from "lucide-react";
 
 export type SidebarItem = {
@@ -46,6 +49,15 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
       "MANAGER",
       "EMPLOYEE",
       "CLIENT",
+    ],
+  },
+
+  {
+    title: "Organizations",
+    path: "/tenants",
+    icon: Building2,
+    roles: [
+      "SUPER_ADMIN",
     ],
   },
   
@@ -130,6 +142,18 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   },
 
   {
+    title: "Payroll",
+    path: "/payroll",
+    icon: Banknote,
+    roles: [
+      "SUPER_ADMIN",
+      "ADMIN",
+      "MANAGER",
+      "EMPLOYEE",
+    ],
+  },
+
+  {
     title: "Daily Reports",
     path: "/daily-work-reports",
     icon: FileText,
@@ -153,13 +177,14 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   },
 
   {
-    title: "Reports",
+    title: "Analytics & BI",
     path: "/reports",
     icon: BarChart3,
     roles: [
       "SUPER_ADMIN",
       "ADMIN",
       "MANAGER",
+      "EMPLOYEE",
     ],
   },
 
@@ -299,6 +324,31 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
       "ADMIN",
       "MANAGER",
       "EMPLOYEE",
+    ],
+  },
+
+  {
+    title: "Manufacturing",
+    path: "/manufacturing",
+    icon: Factory,
+    roles: [
+      "SUPER_ADMIN",
+      "ADMIN",
+      "MANAGER",
+      "EMPLOYEE",
+    ],
+  },
+
+  {
+    title: "Digital Commerce",
+    path: "/commerce",
+    icon: Store,
+    roles: [
+      "SUPER_ADMIN",
+      "ADMIN",
+      "MANAGER",
+      "EMPLOYEE",
+      "CLIENT",
     ],
   },
 

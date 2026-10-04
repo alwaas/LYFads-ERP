@@ -662,4 +662,228 @@ export class PurchaseOrdersService {
 
     return `${prefix}${String(nextNumber).padStart(6, '0')}`;
   }
+
+  // --- RFQ & Vendor Comparison & Procurement Analytics ---
+
+  private async getRfqStore(tenantId: string): Promise<any[]> {
+    const config = await this.prisma.tenantConfig.findUnique({ where: { tenantId } });
+    const raw = (config?.config || {}) as any;
+    return Array.isArray(raw.procurement?.rfqs) ? raw.procurement.rfqs : [];
+  }
+
+  private async saveRfqStore(tenantId: string, rfqs: any[]) {
+    const config = await this.prisma.tenantConfig.findUnique({ where: { tenantId } });
+    const current = (config?.config || {}) as any;
+    const updated = {
+      ...current,
+      procurement: {
+        ...(current.procurement || {}),
+        rfqs,
+      },
+    };
+    await this.prisma.tenantConfig.upsert({
+      where: { tenantId },
+      create: { tenantId, config: updated },
+      update: { config: updated },
+    });
+  }
+
+  async getRfqList(tenantId: string) {
+    return this.getRfqStore(tenantId);
+  }
+
+  async createRfq(
+    tenantId: string,
+    dto: {
+      title: string;
+      deadlineDate: string;
+      items: { name: string; quantity: number; targetPrice?: number; description?: string }[];
+    },
+    userId?: string,
+  ) {
+    const rfqs = await this.getRfqStore(tenantId);
+    const newRfq = {
+      id: 'RFQ-' + Math.random().toString(36).substring(2, 9).toUpperCase(),
+      tenantId,
+      rfqNumber: 'RFQ-' + new Date().getFullYear() + '-' + (rfqs.length + 1).toString().padStart(3, '0'),
+      title: dto.title,
+      deadlineDate: dto.deadlineDate,
+      status: 'OPEN',
+      items: dto.items.map((it) => ({
+        id: 'RFQI-' + Math.random().toString(36).substring(2, 8),
+        ...it,
+      })),
+      bids: [],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    rfqs.unshift(newRfq);
+    await this.saveRfqStore(tenantId, rfqs);
+
+    await this.activityLogs.create({
+      action: 'CREATE',
+      module: 'PURCHASE_ORDERS',
+      description: `Issued RFQ "${newRfq.rfqNumber}" - "${newRfq.title}"`,
+      userId,
+      tenantId,
+    });
+
+    return newRfq;
+  }
+
+  async addVendorBid(
+    tenantId: string,
+    rfqId: string,
+    dto: {
+      vendorId: string;
+      vendorName: string;
+      unitPrice: number;
+      totalPrice: number;
+      deliveryDays: number;
+      paymentTerms: string;
+      warrantyPeriod: string;
+      notes?: string;
+    },
+    userId?: string,
+  ) {
+    const rfqs = await this.getRfqStore(tenantId);
+    const rfqIndex = rfqs.findIndex((r) => r.id === rfqId);
+    if (rfqIndex === -1) {
+      throw new NotFoundException('RFQ not found.');
+    }
+
+    const rfq = rfqs[rfqIndex];
+    const newBid = {
+      id: 'BID-' + Math.random().toString(36).substring(2, 8).toUpperCase(),
+      ...dto,
+      status: 'PENDING',
+      submittedAt: new Date().toISOString(),
+    };
+
+    rfq.bids = [...(rfq.bids || []), newBid];
+    rfq.updatedAt = new Date().toISOString();
+    rfqs[rfqIndex] = rfq;
+
+    await this.saveRfqStore(tenantId, rfqs);
+
+    await this.activityLogs.create({
+      action: 'UPDATE',
+      module: 'PURCHASE_ORDERS',
+      description: `Logged bid from vendor "${dto.vendorName}" for RFQ "${rfq.rfqNumber}"`,
+      userId,
+      tenantId,
+    });
+
+    return newBid;
+  }
+
+  async awardRfq(tenantId: string, rfqId: string, vendorId: string, userId?: string) {
+    const rfqs = await this.getRfqStore(tenantId);
+    const rfqIndex = rfqs.findIndex((r) => r.id === rfqId);
+    if (rfqIndex === -1) {
+      throw new NotFoundException('RFQ not found.');
+    }
+
+    const rfq = rfqs[rfqIndex];
+    const winningBid = rfq.bids.find((b: any) => b.vendorId === vendorId);
+    if (!winningBid) {
+      throw new NotFoundException('Vendor bid not found.');
+    }
+
+    // Award bid & update others to rejected
+    rfq.bids.forEach((b: any) => {
+      b.status = b.vendorId === vendorId ? 'ACCEPTED' : 'REJECTED';
+    });
+
+    // Generate formal PO
+    const firstItem = rfq.items[0] || { name: rfq.title, quantity: 1 };
+    const createdPo = await this.create(
+      {
+        vendorId: winningBid.vendorId,
+        title: `Awarded RFQ: ${rfq.title}`,
+        orderDate: new Date().toISOString(),
+        notes: `Auto-generated from winning RFQ bid (${rfq.rfqNumber}). Payment terms: ${winningBid.paymentTerms}`,
+        items: [
+          {
+            description: firstItem.name,
+            quantity: firstItem.quantity,
+            unitPrice: winningBid.unitPrice,
+          },
+        ],
+      },
+      tenantId,
+      userId,
+    );
+
+    rfq.status = 'AWARDED';
+    rfq.awardedVendorId = vendorId;
+    rfq.awardedPoNumber = createdPo.poNumber;
+    rfq.updatedAt = new Date().toISOString();
+    rfqs[rfqIndex] = rfq;
+
+    await this.saveRfqStore(tenantId, rfqs);
+
+    await this.activityLogs.create({
+      action: 'AWARD',
+      module: 'PURCHASE_ORDERS',
+      description: `Awarded RFQ "${rfq.rfqNumber}" to "${winningBid.vendorName}". Created PO "${createdPo.poNumber}"`,
+      userId,
+      tenantId,
+    });
+
+    return { rfq, purchaseOrder: createdPo };
+  }
+
+  async getProcurementAnalytics(tenantId: string) {
+    const [orders, rfqs, vendors] = await Promise.all([
+      this.prisma.purchaseOrder.findMany({
+        where: { tenantId },
+        include: { vendor: true },
+      }),
+      this.getRfqStore(tenantId),
+      this.prisma.vendor.findMany({
+        where: { tenantId },
+        select: { id: true, name: true },
+      }),
+    ]);
+
+    let totalSpend = 0;
+    const vendorSpendMap: Record<string, { name: string; spend: number; count: number; rating: number }> = {};
+
+    vendors.forEach((v) => {
+      vendorSpendMap[v.id] = { name: v.name, spend: 0, count: 0, rating: 5 };
+    });
+
+    orders.forEach((po) => {
+      const amt = Number(po.totalAmount || 0);
+      totalSpend += amt;
+      if (vendorSpendMap[po.vendorId]) {
+        vendorSpendMap[po.vendorId].spend += amt;
+        vendorSpendMap[po.vendorId].count += 1;
+      } else {
+        vendorSpendMap[po.vendorId] = {
+          name: po.vendor?.name || 'Vendor',
+          spend: amt,
+          count: 1,
+          rating: 5,
+        };
+      }
+    });
+
+    const vendorSpendBreakdown = Object.values(vendorSpendMap)
+      .sort((a, b) => b.spend - a.spend)
+      .slice(0, 8);
+
+    const receivedCount = orders.filter((o) => o.status === 'RECEIVED').length;
+    const fulfillmentRate = orders.length > 0 ? Math.round((receivedCount / orders.length) * 100) : 100;
+
+    return {
+      totalSpend,
+      totalOrders: orders.length,
+      activeRfqs: rfqs.filter((r) => r.status === 'OPEN').length,
+      fulfillmentRate,
+      vendorSpendBreakdown,
+    };
+  }
 }

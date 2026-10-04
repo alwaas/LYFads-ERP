@@ -12,6 +12,8 @@ export interface Inventory {
     name: string;
     unit?: string;
     reorderLevel?: number;
+    purchasePrice?: number;
+    sellingPrice?: number;
     status: string;
   };
 }

@@ -38,6 +38,34 @@ export class InventoryController {
     return this.inventoryService.getByTenant(pagination, search, user.tenantId);
   }
 
+  @Get('analytics')
+  getAnalytics(@CurrentUser() user: AuthenticatedUser) {
+    return this.inventoryService.getAnalyticsAndForecast(user.tenantId);
+  }
+
+  @Post('transfer')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MANAGER)
+  transfer(
+    @Body() body: {
+      productId: string;
+      quantity: number;
+      fromWarehouse: string;
+      toWarehouse: string;
+      batchNo?: string;
+    },
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.inventoryService.transferStock(
+      body.productId,
+      body.quantity,
+      body.fromWarehouse,
+      body.toWarehouse,
+      body.batchNo || '',
+      user.tenantId,
+      user.id,
+    );
+  }
+
   @Get(':productId')
   findOne(@Param('productId') productId: string, @CurrentUser() user: AuthenticatedUser) {
     return this.inventoryService.getByProduct(productId, user.tenantId);

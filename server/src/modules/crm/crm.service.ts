@@ -260,4 +260,101 @@ export class CrmService {
       message: 'Lead deleted successfully.',
     };
   }
+
+  async getPipeline(userTenantId: string) {
+    const leads = await this.prisma.lead.findMany({
+      where: { tenantId: userTenantId },
+      select: {
+        id: true,
+        companyName: true,
+        status: true,
+        estimatedValue: true,
+      },
+    });
+
+    const stages = {
+      NEW: { count: 0, totalValue: 0, winProbability: 0.1 },
+      CONTACTED: { count: 0, totalValue: 0, winProbability: 0.2 },
+      QUALIFIED: { count: 0, totalValue: 0, winProbability: 0.4 },
+      PROPOSAL_SENT: { count: 0, totalValue: 0, winProbability: 0.6 },
+      NEGOTIATION: { count: 0, totalValue: 0, winProbability: 0.8 },
+      WON: { count: 0, totalValue: 0, winProbability: 1.0 },
+      LOST: { count: 0, totalValue: 0, winProbability: 0.0 },
+    };
+
+    let totalPipelineValue = 0;
+    let weightedForecastValue = 0;
+
+    leads.forEach((l) => {
+      const val = Number(l.estimatedValue ?? 0);
+      totalPipelineValue += val;
+      const stage = (stages as any)[l.status] || stages.NEW;
+      stage.count += 1;
+      stage.totalValue += val;
+      weightedForecastValue += val * stage.winProbability;
+    });
+
+    const closedDeals = stages.WON.count + stages.LOST.count;
+    const winRate =
+      closedDeals > 0
+        ? Math.round((stages.WON.count / closedDeals) * 100)
+        : 0;
+
+    return {
+      totalLeads: leads.length,
+      totalPipelineValue,
+      weightedForecastValue: Math.round(weightedForecastValue),
+      winRate,
+      stages,
+    };
+  }
+
+  async convertLeadToClient(id: string, userTenantId: string, userId?: string) {
+    const lead = await this.findOne(id, userTenantId);
+
+    const emailToUse =
+      lead.email ||
+      `${lead.companyName
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '')}@client.local`;
+
+    let client = await this.prisma.client.findFirst({
+      where: {
+        tenantId: userTenantId,
+        OR: [{ email: emailToUse }, { companyName: lead.companyName }],
+      },
+    });
+
+    if (!client) {
+      client = await this.prisma.client.create({
+        data: {
+          companyName: lead.companyName,
+          contactPerson: lead.contactPerson,
+          email: emailToUse,
+          phone: lead.phone,
+          tenantId: userTenantId,
+          isActive: true,
+        },
+      });
+    }
+
+    const updatedLead = await this.prisma.lead.update({
+      where: { id },
+      data: { status: 'WON' },
+    });
+
+    await this.activityLogsService.log({
+      action: 'UPDATE',
+      module: 'CRM',
+      description: `Lead "${lead.companyName}" successfully converted to Client "${client.companyName}".`,
+      userId,
+      tenantId: userTenantId,
+    });
+
+    return {
+      success: true,
+      client,
+      lead: updatedLead,
+    };
+  }
 }

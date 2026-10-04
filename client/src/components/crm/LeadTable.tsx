@@ -5,6 +5,7 @@ import {
   Trash2,
   Building2,
   User,
+  UserCheck,
 } from "lucide-react";
 
 import type { Lead } from "../../types/lead";
@@ -12,6 +13,7 @@ import type { Lead } from "../../types/lead";
 type Props = {
   leads: Lead[];
   onDelete: (id: string) => void;
+  onConvert?: (id: string, name: string) => void;
 };
 
 const statusColors: Record<string, string> = {
@@ -36,6 +38,7 @@ const sourceColors: Record<string, string> = {
 function LeadTable({
   leads,
   onDelete,
+  onConvert,
 }: Props) {
   if (leads.length === 0) {
     return (
@@ -178,6 +181,15 @@ function LeadTable({
               <td className="px-5 py-4">
 
                 <div className="flex justify-center gap-2">
+                  {onConvert && lead.status !== "WON" && (
+                    <button
+                      onClick={() => onConvert(lead.id, lead.companyName)}
+                      className="rounded-lg bg-emerald-50 text-emerald-700 p-2 transition hover:bg-emerald-100 cursor-pointer"
+                      title="Convert to Client"
+                    >
+                      <UserCheck size={18} />
+                    </button>
+                  )}
 
                   <Link
                     to={`/crm/view/${lead.id}`}
